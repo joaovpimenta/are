@@ -1,24 +1,24 @@
+import { getActivePresetsByFamily, getPresetsByFamily, type PuzzleFamily } from '@are/engine/puzzles';
 import type {
   AdventureSession,
   AdventureSessionSnapshot,
 } from '@are/engine/session/adventureSession';
 import type { AreTheme } from '@are/engine/theme';
 
-export const LAB_REQUIRED_MECHANISMS = [
-  'keypad',
-  'dial',
-  'inventory',
-  'dialogue',
+export const LAB_PUZZLE_FAMILIES = [
+  'code',
   'sequence',
-  'switches',
-  'reveal',
-  'tuner',
-  'levers',
-  'cipher',
-  'locks',
+  'toggle',
+  'dial',
+  'target',
+] as const satisfies readonly PuzzleFamily[];
+
+export const LAB_REQUIRED_MECHANISMS = [
+  ...LAB_PUZZLE_FAMILIES,
+  'primitives',
 ] as const;
 
-export type LabMechanismId = typeof LAB_REQUIRED_MECHANISMS[number] | 'feedback';
+export type LabMechanismId = typeof LAB_REQUIRED_MECHANISMS[number];
 export type LabRouteId = 'overview' | LabMechanismId;
 
 export type LabEntry = {
@@ -33,138 +33,103 @@ export type LabEntry = {
   accessibility: string;
 };
 
+function presetSummaryLabel(family: PuzzleFamily): string {
+  const total = getPresetsByFamily(family).length;
+  const active = getActivePresetsByFamily(family).length;
+  const standby = total - active;
+  return standby > 0 ? `${active} ativos · ${standby} standby` : `${active} ativos`;
+}
+
 export const LAB_ENTRIES: readonly LabEntry[] = [
   {
-    id: 'keypad',
-    title: 'Keypad',
-    artifact: 'Painel de acesso',
-    family: 'Interface',
-    description: 'Um terminal blindado que valida um código descoberto no ambiente.',
-    instruction: 'Digite quatro números e confirme em OK.',
-    solution: '1984',
-    hints: ['Observe o ano marcado no arquivo.', 'Use os quatro algarismos no painel.', 'Digite 1984 e pressione OK.'],
-    accessibility: 'Teclas 3D, botões DOM e teclado numérico executam as mesmas ações.',
-  },
-  {
-    id: 'dial',
-    title: 'Dial',
-    artifact: 'Seletor de cofre',
-    family: 'Espacial',
-    description: 'Um dial físico com leitura angular e marca luminosa de alinhamento.',
-    instruction: 'Arraste ao redor do centro como um relógio ou use os controles de passo.',
-    solution: '07',
-    hints: ['Procure a etiqueta do rolo de filme.', 'Alinhe o número com a marca superior.', 'Ajuste o dial para 07.'],
-    accessibility: 'Arrasto, roda do mouse, botões grandes e setas do teclado estão disponíveis.',
-  },
-  {
-    id: 'inventory',
-    title: 'Inventory',
-    artifact: 'Bandeja de evidências',
-    family: 'Observação',
-    description: 'Objetos descobertos permanecem disponíveis para inspeção e uso posterior.',
-    instruction: 'Selecione todos os artefatos para coletá-los.',
-    solution: 'Chave de latão, rolo de filme e planta dobrada.',
-    hints: ['Há três evidências na bandeja.', 'Toque em cada item uma vez.', 'Colete os três artefatos.'],
-    accessibility: 'Lista semântica com botões, estado pressionado e descrições textuais.',
-  },
-  {
-    id: 'dialogue',
-    title: 'Dialogue',
-    artifact: 'Canal da operadora',
-    family: 'Social',
-    description: 'Uma transmissão curta fornece orientação narrativa sem sair do mundo.',
-    instruction: 'Avance pelas mensagens e encerre a transmissão.',
-    solution: 'Duas falas e Concluir.',
-    hints: ['Escute toda a transmissão.', 'Use Continuar até a última fala.', 'Pressione Concluir após a segunda fala.'],
-    accessibility: 'Texto persistente, ordem de foco previsível e controles nativos.',
+    id: 'code',
+    title: 'CodeLock',
+    artifact: `Códigos e credenciais (${presetSummaryLabel('code')})`,
+    family: 'Puzzle · Code',
+    description: 'Unifica Keypad numérico, palavra-chave e login em um único motor determinístico de validação textual/numérica.',
+    instruction: 'Escolha um preset acima, digite o código ou credenciais e confirme.',
+    solution: 'Cada preset exibe sua solução de teste logo abaixo ao ser selecionado.',
+    hints: [
+      'Alterne entre Keypad, Senha textual e Terminal de login.',
+      'Presets marcados em Standby permanecem disponíveis para consulta.',
+      'Complete todos os presets ativos para marcar a família como solved.',
+    ],
+    accessibility: 'Teclado numérico virtual e físico (0–9, Backspace, Enter) e inputs semânticos rotulados.',
   },
   {
     id: 'sequence',
-    title: 'Sequence',
-    artifact: 'Matriz de símbolos',
-    family: 'Lógica',
-    description: 'Uma matriz registra uma ordem descoberta na planta da sala.',
-    instruction: 'Selecione cada símbolo uma vez na ordem correta.',
-    solution: '◼ → ◇ → △ → ✦',
-    hints: ['A planta contém quatro marcas.', 'Leia as marcas no sentido indicado.', 'Escolha ◼, ◇, △ e ✦.'],
-    accessibility: 'Botões rotulados informam símbolo, posição e seleção.',
+    title: 'SequenceLock',
+    artifact: `Ordem e padrões (${presetSummaryLabel('sequence')})`,
+    family: 'Puzzle · Sequence',
+    description: 'Motor único para símbolos, setas direcionais, cores, piano musical, esquema 3×3 por arrasto, matriz ordenada e bússola.',
+    instruction: 'Selecione os elementos na ordem exata exigida pelo preset ativo.',
+    solution: 'Veja a sequência alvo de cada variação no cartão de solução.',
+    hints: [
+      'Use Desfazer ou Limpar caso erre a sequência.',
+      'No Esquema 3×3 você pode arrastar o dedo ou clicar nó por nó.',
+      'Complete os 6 presets ativos da família para concluir.',
+    ],
+    accessibility: 'Todos os adaptadores (áudio, arrasto 3×3 e bússola) preservam botões DOM e leitura em texto.',
   },
   {
-    id: 'switches',
-    title: 'Switch bank',
-    artifact: 'Quadro direcional',
-    family: 'Espacial',
-    description: 'Quatro interruptores reproduzem a orientação encontrada no mapa.',
-    instruction: 'Ajuste cada direção para ligado ou desligado.',
-    solution: 'NORTE ligado, LESTE desligado, SUL ligado, OESTE desligado.',
-    hints: ['Compare o mapa com o quadro.', 'Somente duas direções recebem energia.', 'Ligue NORTE e SUL.'],
-    accessibility: 'Botões anunciam direção e estado; não dependem somente de cor.',
+    id: 'toggle',
+    title: 'ToggleLock',
+    artifact: `Combinações binárias (${presetSummaryLabel('toggle')})`,
+    family: 'Puzzle · Toggle',
+    description: 'Validação por conjunto independente de ordem para interruptores direcionais e matrizes binárias 4×4.',
+    instruction: 'Ligue apenas as chaves indicadas em qualquer ordem.',
+    solution: 'Consulte a combinação de cada preset no painel de solução.',
+    hints: [
+      'A ordem em que você liga ou desliga nunca altera o resultado.',
+      'No Quadro direcional a validação é automática; na Matriz 4×4 pressione Validar.',
+      'Resolva os 2 presets ativos para concluir esta família.',
+    ],
+    accessibility: 'Botões com aria-pressed anunciando estado ligado/desligado e suporte a Espaço/Enter.',
   },
   {
-    id: 'reveal',
-    title: 'Reveal',
-    artifact: 'Arquivo contaminado',
-    family: 'Observação',
-    description: 'Uma camada de ruído protege a informação até a inspeção deliberada.',
-    instruction: 'Solicite a limpeza do arquivo.',
-    solution: 'Revelar a pista 07.',
-    hints: ['O arquivo pode ser limpo.', 'Use o controle de revelação.', 'Pressione Revelar pista.'],
-    accessibility: 'O conteúdo revelado é anunciado por uma região ao vivo.',
+    id: 'dial',
+    title: 'DialLock',
+    artifact: `Eixos e rotores (${presetSummaryLabel('dial')})`,
+    family: 'Puzzle · Dial',
+    description: 'Motor paramétrico para dial cíclico (9↔0), sintonizador linear com trava nos extremos e cipher de múltiplos rotores.',
+    instruction: 'Ajuste o(s) eixo(s) até o alvo definido no preset selecionado.',
+    solution: 'Dial: 07 · Sintonizador: 73 · Cipher: 7-3-1.',
+    hints: [
+      'No Seletor de cofre o anel gira de 9 para 0 e de 0 para 9.',
+      'No Sintonizador a escala trava em 00 e 99 (sem wrap).',
+      'Resolva os 3 presets ativos para concluir.',
+    ],
+    accessibility: 'Botões grandes (48 px), range slider sincronizado e setas do teclado.',
   },
   {
-    id: 'feedback',
-    title: 'Feedback',
-    artifact: 'Diagnóstico da sala',
-    family: 'Confirmação',
-    description: 'O console resume o estado real da sessão e confirma a conclusão.',
-    instruction: 'Resolva todos os mecanismos obrigatórios.',
-    solution: 'Todos os resultados da sessão em solved.',
-    hints: ['Consulte os estados na navegação.', 'Cada mecanismo obrigatório precisa confirmar sucesso.', 'Complete todas as rotas de teste.'],
-    accessibility: 'Mensagens usam texto e aria-live, não apenas cor ou animação.',
+    id: 'target',
+    title: 'TargetLock',
+    artifact: `Coordenadas e GPS (${presetSummaryLabel('target')})`,
+    family: 'Puzzle · Target',
+    description: 'Validação espacial Haversine em metros para mapa virtual interativo e receptor GPS (em standby para análise).',
+    instruction: 'Marque o ponto no mapa ou use a simulação explícita e pressione Validar.',
+    solution: 'Centro do mapa (-19.9245, -43.9352) dentro de 180 m.',
+    hints: [
+      'Toque no mapa ou pressione Enter/Espaço nele para marcar o centro.',
+      'A resposta informa a distância real em metros até o alvo.',
+      'O preset de GPS real fica em Standby por depender de HTTPS e deslocamento físico.',
+    ],
+    accessibility: 'Ativação por teclado marca o centro do mapa; simulação explícita disponível no Lab.',
   },
   {
-    id: 'tuner',
-    title: 'Signal tuner',
-    artifact: 'Rádio de ondas curtas',
-    family: 'Interface',
-    description: 'Um receptor analógico encontra a frequência da transmissão perdida.',
-    instruction: 'Gire o controle ou use passo/slider até estabilizar o sinal.',
-    solution: 'Banda 73',
-    hints: ['A frequência aparece no relatório rasgado.', 'Ajuste a banda lentamente.', 'Sintonize 73.'],
-    accessibility: 'Dial 3D, botões, slider e setas do teclado compartilham o mesmo valor.',
-  },
-  {
-    id: 'levers',
-    title: 'Lever console',
-    artifact: 'Distribuidor de energia',
-    family: 'Espacial',
-    description: 'Alavancas mecânicas roteiam energia pelas direções da estação.',
-    instruction: 'Alterne as quatro alavancas até reproduzir o diagrama.',
-    solution: 'N e S ligados; E e W desligados.',
-    hints: ['O diagrama destaca dois eixos.', 'As direções opostas compartilham energia.', 'Ligue N e S.'],
-    accessibility: 'Cada alavanca 3D possui um botão DOM equivalente com estado anunciado.',
-  },
-  {
-    id: 'cipher',
-    title: 'Cipher rotor',
-    artifact: 'Decodificador de cilindros',
-    family: 'Linguagem',
-    description: 'Três rotores numéricos abrem um arquivo cifrado da estação.',
-    instruction: 'Ajuste cada rotor com os controles superiores/inferiores.',
-    solution: '731',
-    hints: ['Três dígitos aparecem em evidências separadas.', 'Cada coluna é um rotor independente.', 'Ajuste para 7, 3 e 1.'],
-    accessibility: 'Cada rotor tem aumentar/diminuir em DOM, rótulo individual e leitura textual.',
-  },
-  {
-    id: 'locks',
-    title: '14 cadeados Three.js',
-    artifact: 'Arquivo de mecanismos espaciais',
-    family: 'Lógica / Interface',
-    description: 'Os 14 tipos da seção “Experimente você mesmo” aparecem como objetos Three.js diegéticos em seções independentes, com mecânica, instrução e solução próprias.',
-    instruction: 'Percorra as seções e resolva cada mecanismo com a solução de teste exibida ao lado dele.',
-    solution: 'Complete as 14 seções; cada uma documenta sua própria solução de teste.',
-    hints: ['Use o índice para saltar até um cadeado.', 'Cada seção explica a interação específica.', 'A solução assistida fica visível dentro da própria seção.'],
-    accessibility: 'Os objetos 3D funcionam por toque e ponteiro; um painel DOM recolhível preserva teclado e leitores de tela. Áudio e GPS têm alternativas visuais ou simuladas no Lab.',
+    id: 'primitives',
+    title: 'Primitivas de Aventura',
+    artifact: 'Sessão, Inventário, Diálogo e Pista',
+    family: 'Engine · Primitivas',
+    description: 'Componentes narrativos e de estado global da Engine separados das mecânicas puras de puzzle.',
+    instruction: 'Colete os 3 artefatos no inventário, conclua o diálogo e revele a pista do arquivo.',
+    solution: 'Inventário (3/3) + Diálogo concluído + Pista revelada.',
+    hints: [
+      'Clique em cada item da bandeja de inventário para registrá-lo na sessão.',
+      'Avance o diálogo até Concluir.',
+      'Pressione Revelar pista no arquivo magnético.',
+    ],
+    accessibility: 'Listas semânticas, regiões aria-live e diagnóstico integrado ao AdventureSession.',
   },
 ] as const;
 
@@ -175,6 +140,7 @@ export type LabRouteProps = {
   resetVersion: number;
   session: AdventureSession;
   snapshot: AdventureSessionSnapshot;
+  onReset?: () => void;
 };
 
 export function parseLabRoute(pathname: string): LabRouteId {
@@ -182,12 +148,12 @@ export function parseLabRoute(pathname: string): LabRouteId {
   const markerIndex = pathname.indexOf(marker);
   if (markerIndex === -1) return 'overview';
   const remainder = pathname.slice(markerIndex + marker.length).split('/').filter(Boolean)[0];
-  return LAB_ENTRIES.some((entry) => entry.id === remainder) ? remainder as LabMechanismId : 'overview';
+  return LAB_ENTRIES.some((entry) => entry.id === remainder) ? (remainder as LabMechanismId) : 'overview';
 }
 
 export function labRouteHref(id: LabRouteId, pathname: string): string {
   const marker = '/lab/';
   const markerIndex = pathname.indexOf(marker);
   const base = markerIndex === -1 ? '/lab/' : pathname.slice(0, markerIndex + marker.length);
-  return id === 'overview' ? base : base + id + '/';
+  return id === 'overview' ? base : `${base}${id}/`;
 }

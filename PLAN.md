@@ -1,22 +1,26 @@
 # ARE Roadmap
 
-## Current baseline — complete
+## Phase 0 & 1 — Clean Reset & Headless Puzzle Core (complete)
 
-- Deep Adventure session module and deterministic mechanism modules.
-- Real DOM/Three.js renderer seam with semantic Theme adapters.
-- Shared Lab harness with lazy direct routes, reset, telemetry, hints and accessibility notes.
-- Refined diegetic artifacts: Keypad, Dial, Signal Tuner, Lever Console and Cipher Rotor.
-- Playable Echo Station Adventure with a local Scenario, Theme and specialized renderer.
-- Manifest-driven build, pinned toolchain and layered automated verification.
+- Archived pre-reset repository state (legacy 3D, `runtime/`, and Echo Station) in branch and tag `archive/pre-reset`.
+- Consolidated puzzle mechanics into 5 pure headless engines (`CodeLock`, `SequenceLock`, `ToggleLock`, `DialLock`, `TargetLock`) and 19 typed presets (`15 active`, `4 standby`).
+- Fixed unordered set validation for toggles/matrices and linear clamping (`wrap: false`) for tuners.
+- Covered all 5 puzzle engines, presets, geolocation/Haversine math, compass helpers, and audio adapter with deterministic Vitest suites.
 
-## Next evidence-driven work
+## Phase 2 — Functional DOM Lab & Sensor Adapters (complete)
 
-Future work should deepen a module only after a second real use establishes the seam.
+- Built 5 accessible, mobile-first StyleX DOM puzzle views (`engine/src/components/puzzles/`).
+- Reorganized `lab/` into 5 puzzle-family routes (`/lab/code/`, `/lab/sequence/`, `/lab/toggle/`, `/lab/dial/`, `/lab/target/`) plus `/lab/primitives/` for `AdventureSession`, `Inventory`, `Dialogue`, `RevealClue`, and `Feedback`.
+- Separated active game-ready presets from standby presets (`code-numeric`, `toggle-levers`, `sequence-compass`, `target-real-gps`) with explicit utility rationale.
 
-1. Add persistence as an Adventure session adapter after an Adventure needs save/resume.
-2. Add an audio renderer after two Artifacts share transport, focus and accessibility requirements.
-3. Add non-linear Scene progression when a real Adventure outgrows the sequential runtime.
-4. Introduce asset streaming when measured Adventure payloads justify it.
-5. Add deterministic Three.js screenshots after visual states and CI GPU behavior are stable.
+## Phase 3 — Visual Polish, Micro-Interactions & Optional 3D Adapter (next)
 
-ADRs in `docs/adr/` record load-bearing decisions so later reviews do not re-suggest rejected or completed work.
+1. Design diegetic visual skins (DOM/SVG/Canvas/Three.js) as optional adapters consuming the unchanged `PuzzleMachine` contract.
+2. Enforce strict FPS, frame-demand invalidation, and lazy chunk bundle budgets before shipping any 3D scene.
+
+## Phase 4 — Adventure Engine & Playable Scenarios (after Phase 3)
+
+1. Compose declarative Scene progression around `AdventureSession` and the 5 validated puzzle engines.
+2. Rebuild/evolve playable Adventures (such as Echo Station) as validated `adventure.json` packages.
+
+ADRs in `docs/adr/` record load-bearing architectural decisions.

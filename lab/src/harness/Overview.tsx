@@ -10,16 +10,14 @@ export function Overview({
   snapshot: AdventureSessionSnapshot;
   onNavigate: (route: LabRouteId, href: string) => void;
 }) {
-  const solvedCount = LAB_ENTRIES.filter((entry) => entry.id === 'feedback'
-    ? snapshot.completed
-    : snapshot.mechanismResults[entry.id] === 'solved').length;
+  const solvedCount = LAB_ENTRIES.filter((entry) => snapshot.mechanismResults[entry.id] === 'solved').length;
 
   return (
     <section aria-labelledby="lab-overview-title">
       <header {...stylex.props(labStyles.overviewHeader)}>
         <div {...stylex.props(labStyles.overviewCopy)}>
-          <p {...stylex.props(labStyles.kicker)}>Registro de hardware diegético</p>
-          <h1 id="lab-overview-title" {...stylex.props(labStyles.overviewTitle)}>Escolha um mecanismo e teste a jornada completa.</h1>
+          <p {...stylex.props(labStyles.kicker)}>Laboratório de mecânicas · DOM first</p>
+          <h1 id="lab-overview-title" {...stylex.props(labStyles.overviewTitle)}>Escolha uma família de puzzles e teste cada variação.</h1>
           <div {...stylex.props(labStyles.overviewStats)}>
             <div {...stylex.props(labStyles.overviewStat)}>
               <strong {...stylex.props(labStyles.overviewStatValue)}>{solvedCount}/{LAB_ENTRIES.length}</strong>
@@ -37,20 +35,19 @@ export function Overview({
         </div>
         <div {...stylex.props(labStyles.overviewSummary)}>
           <p {...stylex.props(labStyles.overviewSummaryLabel)}>Protocolo de teste</p>
-          <p {...stylex.props(labStyles.overviewSummaryText)}>Descoberta → interpretação → ação → confirmação. Cada cartão abre um artefato completo, com instrução, solução de teste e uma rota acessível equivalente.</p>
+          <p {...stylex.props(labStyles.overviewSummaryText)}>5 mecânicas puras cobrindo 15 presets ativos e 4 em standby, além das primitivas de aventura separadas dos puzzles.</p>
         </div>
       </header>
       <div {...stylex.props(labStyles.catalog)}>
         {LAB_ENTRIES.map((entry, index) => {
-          const status = entry.id === 'feedback'
-            ? snapshot.completed ? 'solved' : 'pending'
-            : snapshot.mechanismResults[entry.id] ?? 'pending';
+          const status = snapshot.mechanismResults[entry.id] ?? 'pending';
           return (
             <a
               key={entry.id}
               {...stylex.props(labStyles.catalogCard, status === 'solved' ? labStyles.catalogCardSolved : undefined)}
               href={labRouteHref(entry.id, window.location.pathname)}
               onClick={(event) => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
                 event.preventDefault();
                 onNavigate(entry.id, event.currentTarget.href);
               }}

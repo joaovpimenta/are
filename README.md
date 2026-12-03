@@ -1,41 +1,43 @@
 # ARE — Adventure Rooms Engine
 
-ARE is a TypeScript monorepo for diegetic puzzle Adventures on the web. It now includes a reusable engine, an interactive Lab and the playable **Echo Station** Adventure.
+ARE is a TypeScript monorepo for deterministic puzzle mechanics and interactive Adventures on the web. Following a puzzle-first reset (preserved in `archive/pre-reset`), the repository prioritizes verified headless puzzle engines and an accessible, mobile-first DOM Lab before adding 3D rendering or assembling the Adventure runtime around them.
 
 ## What is implemented
 
-- `AdventureSession` as the single owner of progress, inventory, Scene and completion;
-- deterministic Dial, Sequence, Switch, Cipher and Dialogue mechanisms with tests;
-- DOM and Three.js renderer seams backed by semantic Theme adapters;
-- refined Keypad and Dial artifacts plus new Signal Tuner, Lever Console and Cipher Rotor artifacts;
-- touch, pointer, keyboard and reduced-motion paths for mobile and desktop;
-- one lazy Lab route per mechanism, direct-link output for GitHub Pages and persistent session telemetry;
-- manifest-driven Adventure discovery and real output assembly;
-- pinned pnpm toolchain, lockfile, lint, typecheck, Vitest, React Testing Library and Playwright regression.
+- **5 pure headless puzzle engines** (`engine/src/puzzles/`): `CodeLock`, `SequenceLock`, `ToggleLock`, `DialLock`, and `TargetLock`, consolidating **19 deduplicated presets** (**15 active** + **4 in standby** for hardware/redundancy evaluation);
+- **4 input/media adapters** (`engine/src/input/`): pattern tracing with pointer capture, optional Web Audio notes, magnetic compass (`deviceorientation`), and virtual-map / GPS geolocation (`TargetLock`);
+- **5 StyleX DOM views** (`engine/src/components/puzzles/`): accessible, mobile-first (`>= 44 px` hit targets, keyboard + touch, `prefers-reduced-motion`) backed by semantic `--object-*` theme adapters;
+- **`AdventureSession` & Adventure primitives**: single-owner progress/inventory/scene state (`engine/src/session/`) paired with `InventoryPanel`, `DialoguePanel`, `RevealClue`, and `FeedbackPanel`;
+- **6-route DOM Lab (`lab/`)**: `/lab/code/`, `/lab/sequence/`, `/lab/toggle/`, `/lab/dial/`, `/lab/target/`, and `/lab/primitives/` with live preset switching, hints, standby rationale banners, and session telemetry;
+- **Manifest-driven assembly**: `pnpm build` creates a static `dist/` with the catalog and direct Lab routes.
 
 ## Workspace
 
 ```text
-engine/                  deep reusable modules and renderers
-lab/                     interactive test harness
-adventures/echo-station/ first playable Adventure
-scripts/                 deterministic build assembly
+engine/src/puzzles/      pure deterministic puzzle state machines & 19 presets
+engine/src/input/        pointer capture, compass heading, note audio, hit targets
+engine/src/session/      AdventureSession single source of truth
+engine/src/primitives/   dialogue and narrative helpers
+engine/src/components/   StyleX DOM views for puzzles and adventure primitives
+lab/                     6-route interactive puzzle & primitive harness
+site/                    static catalog entry point
+scripts/                 deterministic build assembly & bundle budget checks
 docs/adr/                accepted architecture decisions
 ```
 
-Read [CONTEXT.md](CONTEXT.md) for domain language and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module, interface, depth, seam, adapter, leverage and locality model.
+Read [CONTEXT.md](CONTEXT.md) for domain language and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the module, interface, seam, adapter, and verification model.
 
 ## Commands
 
 ```bash
-pnpm install --frozen-lockfile
-pnpm dev
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm test:e2e
-pnpm quality
+corepack pnpm install
+corepack pnpm dev
+corepack pnpm lint
+corepack pnpm typecheck
+corepack pnpm test
+corepack pnpm build
+corepack pnpm bundle:check
+corepack pnpm test:smoke
+corepack pnpm test:interaction
+corepack pnpm quality
 ```
-
-`pnpm build` creates a GitHub Pages-ready `dist/` with the catalog, direct Lab routes and every validated Adventure manifest. Pull requests run validation and Chromium regression; `main` additionally deploys the assembled artifact.

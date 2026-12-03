@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 const adventureIdPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const reservedAdventureIds = new Set(['lab', 'assets']);
 
 export function validateAdventureManifest(value, source = 'adventure.json') {
   if (!value || typeof value !== 'object') throw new Error(`${source}: expected an object.`);
@@ -13,6 +14,12 @@ export function validateAdventureManifest(value, source = 'adventure.json') {
   }
   if (!adventureIdPattern.test(value.id)) {
     throw new Error(`${source}: id must be a lowercase kebab-case slug.`);
+  }
+  if (reservedAdventureIds.has(value.id)) {
+    throw new Error(`${source}: id "${value.id}" is a reserved adventure ID.`);
+  }
+  if (reservedAdventureIds.has(value.package)) {
+    throw new Error(`${source}: package "${value.package}" is a reserved adventure ID.`);
   }
   return Object.freeze({
     id: value.id,
@@ -44,6 +51,20 @@ export async function discoverAdventures(adventuresDir) {
     }
     const manifest = validateAdventureManifest(JSON.parse(raw), manifestPath);
     if (manifest.id !== entry.name) throw new Error(`${manifestPath}: id must match directory name ${entry.name}.`);
+
+    const entryPath = join(adventuresDir, entry.name, manifest.entry);
+    try {
+      const entryStat = await stat(entryPath);
+      if (!entryStat.isFile()) {
+        throw new Error(`${manifestPath}: entry point "${manifest.entry}" is not a file.`);
+      }
+    } catch (error) {
+      if (error?.code === 'ENOENT') {
+        throw new Error(`${manifestPath}: entry point "${manifest.entry}" does not exist at "${entryPath}".`, { cause: error });
+      }
+      throw error;
+    }
+
     manifests.push({ ...manifest, directory: join(adventuresDir, entry.name) });
   }
 
@@ -76,25 +97,46 @@ export async function validateRelativeAssets(html, directory) {
   }
 }
 
+function resolvePnpmInvocation() {
+  if (process.platform === 'win32') {
+    try {
+      execFileSync('pnpm.cmd', ['--version'], { stdio: 'ignore', shell: true });
+      return { command: 'pnpm.cmd', prefixArgs: [] };
+    } catch {
+      try {
+        execFileSync('corepack.cmd', ['pnpm', '--version'], { stdio: 'ignore', shell: true });
+        return { command: 'corepack.cmd', prefixArgs: ['pnpm'] };
+      } catch {
+        return { command: 'pnpm.cmd', prefixArgs: [] };
+      }
+    }
+  }
+  return { command: 'pnpm', prefixArgs: [] };
+}
+
 export async function assembleBuild(root) {
   const dist = join(root, 'dist');
   const build = join(root, 'build');
   const adventures = await discoverAdventures(join(root, 'adventures'));
-  const pnpm = process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm';
+  const { command: pnpmCommand, prefixArgs } = resolvePnpmInvocation();
+  const execOptions = {
+    cwd: root,
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  };
 
   await rm(dist, { recursive: true, force: true });
   await rm(build, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
 
   const catalog = adventures.map(({ id, title, description }) => ({ id, title, description }));
-  execFileSync(pnpm, ['--filter', '@are/site', 'build'], {
-    cwd: root,
-    stdio: 'inherit',
+  execFileSync(pnpmCommand, [...prefixArgs, '--filter', '@are/site', 'build'], {
+    ...execOptions,
     env: { ...process.env, ARE_ADVENTURE_CATALOG: JSON.stringify(catalog) },
   });
-  execFileSync(pnpm, ['--filter', '@are/lab', 'build'], { cwd: root, stdio: 'inherit' });
+  execFileSync(pnpmCommand, [...prefixArgs, '--filter', '@are/lab', 'build'], execOptions);
   for (const adventure of adventures) {
-    execFileSync(pnpm, ['--filter', adventure.package, 'build'], { cwd: root, stdio: 'inherit' });
+    execFileSync(pnpmCommand, [...prefixArgs, '--filter', adventure.package, 'build'], execOptions);
     const source = join(build, 'adventures', adventure.id);
     const target = join(dist, adventure.id);
     await cp(source, target, { recursive: true });

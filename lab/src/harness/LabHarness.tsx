@@ -29,12 +29,11 @@ export function LabHarness({
   onToggleReducedMotion,
   onReset,
 }: LabHarnessProps) {
-  const solvedCount = LAB_ENTRIES.filter((entry) => entry.id === 'feedback'
-    ? snapshot.completed
-    : snapshot.mechanismResults[entry.id] === 'solved').length;
+  const solvedCount = LAB_ENTRIES.filter((entry) => snapshot.mechanismResults[entry.id] === 'solved').length;
   const totalCount = LAB_ENTRIES.length;
 
   const navigate = (event: MouseEvent<HTMLAnchorElement>, route: LabRouteId) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
     onNavigate(route, event.currentTarget.href);
   };
@@ -48,7 +47,7 @@ export function LabHarness({
           onClick={(event) => navigate(event, 'overview')}
         >
           <span {...stylex.props(labStyles.brandMark)} aria-hidden="true">A</span>
-          <span {...stylex.props(labStyles.brandText)}><strong>ARE LAB</strong><small {...stylex.props(labStyles.brandTextMeta)}>Field hardware registry</small></span>
+          <span {...stylex.props(labStyles.brandText)}><strong>ARE LAB</strong><small {...stylex.props(labStyles.brandTextMeta)}>Puzzle mechanics registry</small></span>
         </a>
         <div {...stylex.props(labStyles.toolbar)}>
           <button {...stylex.props(labStyles.toolButton)} type="button" onClick={onToggleTheme}>
@@ -70,20 +69,20 @@ export function LabHarness({
           <a
             {...stylex.props(labStyles.navLink, currentRoute === 'overview' ? labStyles.navLinkActive : undefined)}
             href={labRouteHref('overview', window.location.pathname)}
+            aria-current={currentRoute === 'overview' ? 'page' : undefined}
             onClick={(event) => navigate(event, 'overview')}
           >
             <span>Visão geral</span>
             <small {...stylex.props(labStyles.navLinkStatus, snapshot.completed ? labStyles.navLinkStatusSolved : undefined)}>{snapshot.completed ? 'complete' : 'session'}</small>
           </a>
           {LAB_ENTRIES.map((entry) => {
-            const status = entry.id === 'feedback'
-              ? snapshot.completed ? 'solved' : 'pending'
-              : snapshot.mechanismResults[entry.id] ?? 'pending';
+            const status = snapshot.mechanismResults[entry.id] ?? 'pending';
             return (
               <a
                 key={entry.id}
                 {...stylex.props(labStyles.navLink, currentRoute === entry.id ? labStyles.navLinkActive : undefined)}
                 href={labRouteHref(entry.id, window.location.pathname)}
+                aria-current={currentRoute === entry.id ? 'page' : undefined}
                 onClick={(event) => navigate(event, entry.id)}
               >
                 <span>{entry.title}</span>

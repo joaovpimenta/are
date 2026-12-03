@@ -24,25 +24,4 @@ canvas {
   -webkit-user-select: none;
 }
 
-/* Mobile keeps one vertical page scroll. Quick navigation wraps instead of creating carousels. */
-@media (max-width: 760px) {
-  nav[aria-label="Mecanismos do Lab"] {
-    display: grid !important;
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    width: 100% !important;
-    overflow-x: hidden !important;
-  }
-  nav[aria-label="Mecanismos do Lab"] > a {
-    min-width: 0 !important;
-    width: 100% !important;
-  }
-  nav[aria-label="Índice dos 14 cadeados"] {
-    flex-wrap: wrap !important;
-    overflow-x: visible !important;
-  }
-}
-@media (max-width: 420px) {
-  nav[aria-label="Mecanismos do Lab"] { grid-template-columns: minmax(0, 1fr) !important; }
-}
-
 ::selection { background: rgba(65, 238, 255, .28); }

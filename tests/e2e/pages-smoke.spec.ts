@@ -25,12 +25,3 @@ test('all direct lazy Lab routes survive direct refresh under the Pages base', a
     await page.waitForLoadState('networkidle');
   }
 });
-
-test('Adventure direct route and assets work under the Pages base', async ({ page }) => {
-  const response = await page.goto(pagePath('echo-station/'));
-  expect(response?.status()).toBe(200);
-  await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole('button', { name: 'Continuar' })).toBeVisible();
-  await page.waitForLoadState('networkidle');
-});

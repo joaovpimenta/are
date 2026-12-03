@@ -10,16 +10,14 @@
     "./core/*": "./src/core/*.ts",
     "./input/*": "./src/input/*.ts",
     "./session/*": "./src/session/*.ts",
-    "./mechanisms/*": "./src/mechanisms/*.ts",
-    "./components/keypad/keypadMachine": "./src/components/keypad/keypadMachine.ts",
+    "./primitives/*": "./src/primitives/*.ts",
+    "./puzzles": "./src/puzzles/index.ts",
+    "./puzzles/*": "./src/puzzles/*.ts",
+    "./components/puzzles": "./src/components/puzzles/index.ts",
     "./components/*": "./src/components/*.tsx"
   },
   "peerDependencies": {
-    "@react-three/drei": "*",
-    "@react-three/fiber": "*",
     "@stylexjs/stylex": "*",
-    "react": "*",
-    "three": "*",
-    "xstate": "*"
+    "react": "*"
   }
 }

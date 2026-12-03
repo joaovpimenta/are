@@ -75,6 +75,7 @@ export function App() {
         resetVersion,
         session,
         snapshot,
+        onReset: reset,
       });
 
   return (

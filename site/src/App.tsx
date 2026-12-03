@@ -39,8 +39,8 @@ export function App() {
       <div {...stylex.props(styles.shell)}>
         <p {...stylex.props(styles.eyebrow)}>ADVENTURE ROOMS ENGINE</p>
         <h1 {...stylex.props(styles.title)}>ARE</h1>
-        <p {...stylex.props(styles.lede)}>Objetos diegéticos, mecanismos profundos e Adventures interativas verificáveis.</p>
-        <a {...stylex.props(styles.lab)} href="./lab/">Abrir Lab de mecanismos →</a>
+        <p {...stylex.props(styles.lede)}>Puzzles determinísticos em núcleo headless, Lab DOM acessível e arquitetura modular.</p>
+        <a {...stylex.props(styles.lab)} href="./lab/">Abrir Lab de puzzles →</a>
         <section {...stylex.props(styles.grid)} aria-label="Adventures">
           {__ARE_ADVENTURES__.length === 0 ? <p {...stylex.props(styles.empty)}>Nenhuma Adventure disponível.</p> : __ARE_ADVENTURES__.map((adventure, index) => (
             <a {...stylex.props(styles.card)} key={adventure.id} href={`./${adventure.id}/`}>

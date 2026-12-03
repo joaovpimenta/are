@@ -1,11 +1,13 @@
 import { expect, test } from '../fixtures';
 import { touchPress } from '../helpers';
 
+test.use({ hasTouch: true });
+
 const keypadButtons = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'C', 'OK'] as const;
 
-test('DOM buttons expose 44px hit targets at center and all four edges', async ({ page }) => {
-  await page.goto('/lab/keypad/');
-  await expect(page.getByRole('heading', { name: 'Keypad' })).toBeVisible();
+test('Code DOM keypad buttons expose 44px hit targets at center and all four edges', async ({ page }) => {
+  await page.goto('/lab/code/');
+  await expect(page.getByRole('heading', { name: 'CodeLock' })).toBeVisible();
 
   for (const label of keypadButtons) {
     const button = page.getByRole('button', { name: label, exact: true });
@@ -36,9 +38,9 @@ test('DOM buttons expose 44px hit targets at center and all four edges', async (
   }
 });
 
-test('touch taps use the same visual button target', async ({ page }) => {
-  await page.goto('/lab/keypad/');
+test('Code touch taps use the same visual button target', async ({ page }) => {
+  await page.goto('/lab/code/');
   const one = page.getByRole('button', { name: '1', exact: true });
   await touchPress(page, one);
-  await expect(page.getByText('entrada=1')).toBeVisible();
+  await expect(page.getByText(/entrada=1/)).toBeVisible();
 });

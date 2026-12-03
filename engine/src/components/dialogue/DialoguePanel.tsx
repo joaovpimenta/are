@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
-import { advanceDialogue, createDialogueState } from '../../mechanisms/dialogue';
+import { advanceDialogue, createDialogueState } from '../../primitives/dialogue';
 import type { AreTheme } from '../../theme';
 import { toObjectThemeStyle } from '../../theme';
 

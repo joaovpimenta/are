@@ -11,20 +11,20 @@ vi.mock('@stylexjs/stylex', () => ({
 }));
 
 describe('MechanismPage', () => {
-  it('makes the artifact operation, hints and fallback controls the test surface', () => {
-    const entry = LAB_ENTRIES.find((candidate) => candidate.id === 'tuner')!;
+  it('makes the puzzle operation, hints and controls the test surface', () => {
+    const entry = LAB_ENTRIES.find((candidate) => candidate.id === 'dial')!;
     render(
       <MechanismPage
         entry={entry}
         status="active"
-        visual={<div>3D artifact</div>}
-        controls={<button type="button">Fallback control</button>}
-        telemetry={<span>signal=41</span>}
+        visual={<div>DOM puzzle panel</div>}
+        controls={<button type="button">Step control</button>}
+        telemetry={<span>preset=dial-safe</span>}
       />,
     );
 
-    expect(screen.getByRole('heading', { name: 'Signal tuner' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Fallback control' })).toBeEnabled();
+    expect(screen.getByRole('heading', { name: 'DialLock' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Step control' })).toBeEnabled();
     expect(screen.getByText(entry.solution)).toBeVisible();
     for (const hint of entry.hints) expect(screen.getByText(hint, { exact: false })).toBeVisible();
     expect(screen.getByText(/Acessibilidade:/)).toBeVisible();

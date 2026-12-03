@@ -42,9 +42,15 @@ const values = {
   engine,
   site: sum(siteFiles),
   lab: await entryBundle(join(dist, 'lab')),
-  'adventure:echo-station': await entryBundle(join(dist, 'echo-station')),
   total: sum(all),
 };
+
+for (const key of Object.keys(config.budgets)) {
+  if (key.startsWith('adventure:')) {
+    const slug = key.slice('adventure:'.length);
+    values[key] = await entryBundle(join(dist, slug));
+  }
+}
 
 if (values.engine === 0) throw new Error('Engine chunk was not isolated; bundle budget cannot be measured.');
 

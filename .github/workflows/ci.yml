@@ -151,8 +151,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Typecheck before browser tests
         run: pnpm typecheck
-      - name: Run mechanism/input unit tests before browser tests
-        run: pnpm exec vitest run engine/src/mechanisms engine/src/input
+      - name: Run puzzle/input unit tests before browser tests
+        run: pnpm exec vitest run engine/src/puzzles engine/src/input
       - name: Download candidate build
         uses: actions/download-artifact@v4
         with:

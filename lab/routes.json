@@ -1,14 +1,8 @@
 [
-  "keypad",
-  "dial",
-  "inventory",
-  "dialogue",
+  "code",
   "sequence",
-  "switches",
-  "reveal",
-  "feedback",
-  "tuner",
-  "levers",
-  "cipher",
-  "locks"
+  "toggle",
+  "dial",
+  "target",
+  "primitives"
 ]

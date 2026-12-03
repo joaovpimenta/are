@@ -23,7 +23,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('/engine/src/')) return 'are-engine';
+          const normalized = id.replaceAll('\\', '/');
+          if (normalized.includes('/engine/src/')) return 'are-engine-core';
           return undefined;
         },
       },

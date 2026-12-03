@@ -26,4 +26,13 @@ describe('build assembly', () => {
     expect(() => validateAdventureManifest({ id: 'safe', title: 'Safe' }))
       .toThrow(/description/);
   });
+
+  it('rejects reserved adventure ids and packages', () => {
+    expect(() => validateAdventureManifest({ id: 'lab', title: 'x', description: 'x', package: '@are/lab', entry: 'x' }))
+      .toThrow(/reserved/i);
+    expect(() => validateAdventureManifest({ id: 'assets', title: 'x', description: 'x', package: '@are/assets', entry: 'x' }))
+      .toThrow(/reserved/i);
+    expect(() => validateAdventureManifest({ id: 'custom', title: 'x', description: 'x', package: 'lab', entry: 'x' }))
+      .toThrow(/reserved/i);
+  });
 });

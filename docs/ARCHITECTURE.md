@@ -7,85 +7,59 @@ ARE uses **module**, **interface**, **depth**, **seam**, **adapter**, **leverage
 - A deep module hides meaningful decisions behind a small interface.
 - The interface is the test surface.
 - A seam needs evidence: one adapter is hypothetical; two adapters make it real.
-- The deletion test detects shallow modules: removing one should concentrate complexity, not merely move it.
 - Locality keeps rules, transitions and their tests close enough to understand without file hopping.
 - Leverage measures how many Adventures or renderers benefit from one safe change.
 
 ## Runtime ownership
 
-`AdventureSession` is the single owner of cross-mechanism progress, inventory, current Scene and completion. It is a deep module: its interface is `getSnapshot`, `subscribe`, `send`, `reset` and `destroy`; event ordering, deduplication and completion rules remain inside.
+`AdventureSession` is the single owner of cross-mechanism progress, inventory, current Scene and completion. Its interface is `getSnapshot`, `subscribe`, `send`, `reset` and `destroy`; event ordering, deduplication and completion rules remain inside.
 
-Puzzle mechanisms own deterministic local transitions. Renderers own presentation-only state. A renderer publishes `active`, `error` or `solved` to the Adventure session and never duplicates global facts.
+The 5 pure puzzle machines (`CodeLock`, `SequenceLock`, `ToggleLock`, `DialLock`, `TargetLock`) own deterministic local transitions in `engine/src/puzzles/` with zero React, DOM, or WebGL dependencies. Renderers own presentation-only state and publish `active`, `error`, or `solved` to `AdventureSession`.
 
 ```mermaid
 flowchart TD
-  Input[Pointer, touch or keyboard] --> Renderer[DOM or Three.js renderer]
-  Renderer --> Mechanism[Puzzle mechanism]
-  Mechanism --> Result[Mechanism result]
-  Result --> Session[Adventure session]
+  Input[Pointer, touch, keyboard or sensor] --> Adapter[Input/Media Adapter]
+  Adapter --> View[DOM Renderer / Future 3D Adapter]
+  View --> Machine[Pure PuzzleMachine]
+  Machine --> Result[PuzzleStatus]
+  Result --> Session[AdventureSession]
 ```
-
-## Renderer seam
-
-DOM and Three.js renderers are two adapters over the same mechanism interface. This is a real seam. Spatial renderers use React Three Fiber; DOM renderers use React and StyleX. Each essential spatial interaction has a touch-friendly, keyboard-accessible DOM path where practical.
-
-The engine currently exposes refined Keypad and Dial artifacts plus Signal Tuner, Lever Console and Cipher Rotor artifacts. Metal layers, screws, bezels, status lamps, emissive feedback and semantic materials make their affordances diegetic without making animation the only status carrier.
 
 ## Theme translation
 
-Theme is a typed semantic module. Three explicit adapters translate it:
+Theme is a typed semantic module (`engine/src/theme.ts`). Three explicit adapters translate it:
 
 | Adapter | Consumer | Output |
 |---|---|---|
-| `toObjectThemeStyle` | reusable DOM renderer | `--object-*` variables |
+| `toObjectThemeStyle` | reusable DOM puzzle & primitive views | `--object-*` variables |
 | `toLabThemeStyle` | Lab harness | `--are-*` variables |
-| `toThreeTheme` | Three.js renderer | material palette |
+| `toThreeTheme` | Future Phase 3 3D renderer | material palette |
 
 This preserves locality: theme fallback and translation rules live in one module, while each renderer only consumes semantic values.
 
 ## Lab harness
 
-The Lab harness owns route navigation, theme choice, reduced-motion mode, reset, event history and Adventure session telemetry. Each `/lab/<mechanism>/` module owns only its Artifact, operation, known solution, hint ladder, renderer and fallback controls.
+The Lab harness owns route navigation, theme choice, reduced-motion mode, reset, event history and `AdventureSession` telemetry across 6 lazy routes:
 
-Routes are lazy. The overview interface is roughly 70 kB gzip; the spatial rendering seam is fetched only when opened. The build writes a physical `index.html` for each route so direct GitHub Pages navigation remains functional.
+- 5 puzzle-family routes (`/lab/code/`, `/lab/sequence/`, `/lab/toggle/`, `/lab/dial/`, `/lab/target/`) covering all 19 presets (`15 active` + `4 standby` marked with rationale);
+- 1 primitives route (`/lab/primitives/`) separating `InventoryPanel`, `DialoguePanel`, `RevealClue`, and `FeedbackPanel` from puzzle rules.
+
+The build writes a physical `index.html` for each route in `lab/routes.json` so direct GitHub Pages navigation works without server rewrites.
 
 ## Adventure assembly
 
-An Adventure is a workspace package with a validated `adventure.json`. The build module:
+An Adventure is a workspace package with a validated `adventure.json`. The build module (`scripts/build-lib.mjs`):
 
-1. validates identity and route safety;
-2. invokes the declared package build;
-3. copies the real output into `dist/<id>/`;
-4. validates relative asset references;
-5. generates the root catalog from manifest metadata.
+1. discovers manifests under `adventures/` and validates identity, reserved IDs (`lab`, `assets`), and entry files;
+2. builds `@are/site`, `@are/lab`, and each declared Adventure package;
+3. copies built outputs into `dist/` and materializes direct Lab route HTMLs;
+4. validates relative asset references.
 
-`Echo Station` is the integration proof. It composes a local Scenario, local Theme, specialized Signal Archive renderer, Adventure session, Dialogue, Signal Tuner and Cipher Rotor. Its spatial scenes are lazy so narrative content renders before Three.js downloads.
+Playable Adventures are queued for Phase 4 after Phase 3 visual polish. The previous Echo Station slice is preserved in `archive/pre-reset`.
 
 ## Verification
 
-- Vitest tests mechanism interfaces, Adventure session invariants, theme adapters, route parsing and build validation.
-- React Testing Library tests semantic DOM behavior through the rendered interface.
-- Playwright verifies direct routes, session continuity, mobile overflow, DOM fallbacks and the complete Echo Station journey.
-- CI installs from the committed pnpm lockfile, runs lint/typecheck/tests/build, then runs Chromium regression before Pages deployment.
-
-The deterministic baseline fixes Node, pnpm and dependency versions. WebGL canvases cap device pixel ratio at 1.5 to protect mobile fill rate, while controls remain usable at 390 px and desktop widths.
-
-## Module map
-
-```text
-engine/
-  core/          typed events and module contracts
-  mechanisms/    deterministic puzzle rules
-  session/       cross-mechanism Adventure state
-  components/    DOM and Three.js renderers
-  runtime/       sequential Scene runtime
-lab/
-  harness/       shared Lab interface
-  routes/        lazy mechanism modules
-adventures/
-  echo-station/  first complete Adventure assembly
-scripts/
-  build-lib.mjs  manifest discovery and artifact assembly
-```
-
-Accepted decisions are recorded in `docs/adr/` and are not re-litigated without observed friction.
+- **Vitest** tests all 5 pure puzzle machines, all 19 presets, geolocation/Haversine math, compass/audio/pointer adapters, `AdventureSession` invariants, theme adapters, and build validation.
+- **React Testing Library** tests semantic DOM views (`PuzzleViews.test.tsx`) and Lab routes (`lab.test.tsx`).
+- **Playwright** verifies catalog navigation, all 6 direct Lab routes, preset switching, `deviceorientationabsolute` compass events, linear tuner clamping, `>= 44 px` hit targets, keyboard navigation, `prefers-reduced-motion`, and zero horizontal overflow on mobile.
+- **CI** installs from `pnpm-lock.yaml`, runs `lint`, `typecheck`, `test`, `build`, `bundle:check`, and Chromium/WebKit/Firefox interaction and smoke suites.

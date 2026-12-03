@@ -42,6 +42,29 @@ function unique(values: readonly string[]): string[] {
   return [...new Set(values)];
 }
 
+function shallowArraysEqual(a: readonly string[], b: readonly string[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function shallowRecordsEqual(
+  a: Readonly<Record<string, MechanismResult>>,
+  b: Readonly<Record<string, MechanismResult>>,
+): boolean {
+  if (a === b) return true;
+  const aKeys = Object.keys(a);
+  const bKeys = Object.keys(b);
+  if (aKeys.length !== bKeys.length) return false;
+  for (const key of aKeys) {
+    if (a[key] !== b[key]) return false;
+  }
+  return true;
+}
+
 export class AdventureSession implements StatefulModule<AdventureSessionSnapshot, AdventureSessionEvent> {
   readonly events = new TypedEventEmitter<AdventureSessionEvents>();
 
@@ -79,9 +102,11 @@ export class AdventureSession implements StatefulModule<AdventureSessionSnapshot
 
     switch (event.type) {
       case 'MECHANISM_ACTIVE':
+        if (mechanismResults[event.mechanismId] === 'solved') break;
         mechanismResults = { ...mechanismResults, [event.mechanismId]: 'active' };
         break;
       case 'MECHANISM_ERROR':
+        if (mechanismResults[event.mechanismId] === 'solved') break;
         mechanismResults = { ...mechanismResults, [event.mechanismId]: 'error' };
         break;
       case 'MECHANISM_SOLVED':
@@ -98,9 +123,20 @@ export class AdventureSession implements StatefulModule<AdventureSessionSnapshot
         break;
     }
 
-    const completed = this.definition.requiredMechanisms.every(
-      (id) => mechanismResults[id] === 'solved',
-    );
+    const completed =
+      this.definition.requiredMechanisms.length > 0 &&
+      this.definition.requiredMechanisms.every((id) => mechanismResults[id] === 'solved');
+
+    const hasChanged =
+      sceneId !== this.snapshot.sceneId ||
+      selectedArtifactId !== this.snapshot.selectedArtifactId ||
+      completed !== previousCompleted ||
+      !shallowArraysEqual(inventory, this.snapshot.inventory) ||
+      !shallowRecordsEqual(mechanismResults, this.snapshot.mechanismResults);
+
+    if (!hasChanged) {
+      return this.snapshot;
+    }
 
     this.snapshot = {
       ...this.snapshot,

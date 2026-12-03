@@ -1,28 +1,26 @@
 # Adventures
 
-Each direct child directory must be an Adventure module with a validated manifest. Directories without `adventure.json` fail the build instead of becoming placeholder routes.
+Each direct child directory must be an Adventure module with a validated `adventure.json` manifest. Directories without `adventure.json` fail the build instead of becoming placeholder routes.
 
-Expected shape:
+During Phase 0–2 (puzzle-first reset), active Adventures are paused while the 5 puzzle engines and DOM Lab are verified. The earlier Echo Station prototype is preserved in git branch/tag `archive/pre-reset` and will be rebuilt cleanly around the consolidated engine in Phase 4.
+
+Expected shape for an Adventure package:
 
 ```text
 adventures/<slug>/
 ├─ package.json
-├─ src/
 ├─ index.html
 ├─ vite.config.ts
 ├─ adventure.json
 └─ src/
    ├─ main.tsx
    ├─ scenario.ts
-   └─ local renderers
+   └─ App.tsx
 ```
 
 Adventure responsibilities:
 
-- compose engine modules through their focused interfaces;
-- define Scene progression and content;
-- select a Theme and Scenario;
-- provide assets;
-- add local renderers only when an Adventure-specific Artifact justifies the seam.
-
-Reusable behavior should move to `engine/` after a second use proves leverage. See `echo-station/` for the smallest complete assembly.
+- compose `@are/engine` puzzle machines, views, and `AdventureSession` through their focused exports;
+- define Scene progression and narrative content;
+- select a semantic `AreTheme` and Scenario;
+- provide Adventure-specific assets and local renderers only when justified.

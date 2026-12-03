@@ -52,8 +52,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Typecheck before browser tests
         run: pnpm typecheck
-      - name: Run deterministic mechanisms and input primitives first
-        run: pnpm exec vitest run engine/src/mechanisms engine/src/input
+      - name: Run deterministic puzzle and input primitives first
+        run: pnpm exec vitest run engine/src/puzzles engine/src/input
       - name: Download exact production candidate
         uses: actions/download-artifact@v4
         with:
@@ -87,12 +87,28 @@ jobs:
             flaky-tests.txt
           if-no-files-found: ignore
           retention-days: 14
-      - name: Upload Keypad failure evidence
+      - name: Upload Code failure evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-keypad
-          path: interaction-artifacts/keypad
+          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-code
+          path: interaction-artifacts/code
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload Sequence failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-sequence
+          path: interaction-artifacts/sequence
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Upload Toggle failure evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-toggle
+          path: interaction-artifacts/toggle
           if-no-files-found: ignore
           retention-days: 14
       - name: Upload Dial failure evidence
@@ -103,36 +119,20 @@ jobs:
           path: interaction-artifacts/dial
           if-no-files-found: ignore
           retention-days: 14
-      - name: Upload Signal Tuner failure evidence
+      - name: Upload Target failure evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-tuner
-          path: interaction-artifacts/tuner
+          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-target
+          path: interaction-artifacts/target
           if-no-files-found: ignore
           retention-days: 14
-      - name: Upload Lever failure evidence
+      - name: Upload Primitives failure evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-lever
-          path: interaction-artifacts/lever
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Upload Cipher failure evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-cipher
-          path: interaction-artifacts/cipher
-          if-no-files-found: ignore
-          retention-days: 14
-      - name: Upload Locks failure evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-locks
-          path: interaction-artifacts/locks
+          name: interaction-${{ matrix.browser }}-${{ matrix.profile.name }}-primitives
+          path: interaction-artifacts/primitives
           if-no-files-found: ignore
           retention-days: 14
       - name: Upload scroll/gesture failure evidence

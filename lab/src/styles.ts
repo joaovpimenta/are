@@ -144,6 +144,15 @@ export const labStyles = stylex.create({
     },
     top: 94,
     display: 'grid',
+    gridTemplateColumns: {
+      default: '1fr',
+      '@media (max-width: 760px)': 'repeat(2, minmax(0, 1fr))',
+      '@media (max-width: 420px)': 'minmax(0, 1fr)',
+    },
+    width: {
+      default: 'auto',
+      '@media (max-width: 760px)': '100%',
+    },
     gap: 6,
     alignSelf: 'start',
     maxWidth: '100%',
@@ -161,6 +170,10 @@ export const labStyles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gridColumn: {
+      default: 'auto',
+      '@media (max-width: 760px)': '1 / -1',
+    },
     gap: 8,
     padding: '5px 7px 9px',
     borderBottomWidth: 1,
@@ -186,6 +199,10 @@ export const labStyles = stylex.create({
     justifyContent: 'space-between',
     gap: 10,
     minWidth: 0,
+    width: {
+      default: 'auto',
+      '@media (max-width: 760px)': '100%',
+    },
     minHeight: 44,
     paddingBlock: 9,
     paddingInline: 10,

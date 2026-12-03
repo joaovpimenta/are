@@ -20,8 +20,8 @@ export function MechanismPage({ entry, status, visual, controls, telemetry }: Me
           <h1 id={'title-' + entry.id} {...stylex.props(labStyles.workbenchTitle)}>{entry.title}</h1>
           <p {...stylex.props(labStyles.description)}>{entry.description}</p>
           <div {...stylex.props(labStyles.workbenchHeaderMeta)}>
-            <span {...stylex.props(labStyles.workbenchMeta)}>interação diegética</span>
-            <span {...stylex.props(labStyles.workbenchMeta)}>fallback acessível</span>
+            <span {...stylex.props(labStyles.workbenchMeta)}>núcleo headless</span>
+            <span {...stylex.props(labStyles.workbenchMeta)}>DOM acessível</span>
           </div>
         </div>
         <span {...stylex.props(
@@ -32,7 +32,7 @@ export function MechanismPage({ entry, status, visual, controls, telemetry }: Me
 
       <div {...stylex.props(labStyles.stage)}>
         <div {...stylex.props(labStyles.stageLead)}>
-          <span {...stylex.props(labStyles.stageLeadLabel)}>Live artifact viewport</span>
+          <span {...stylex.props(labStyles.stageLeadLabel)}>Painel interativo DOM</span>
           <span {...stylex.props(labStyles.stageLeadRule)} aria-hidden="true" />
         </div>
         {visual}
