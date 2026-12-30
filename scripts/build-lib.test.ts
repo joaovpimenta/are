@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { labRouteIndex, validateAdventureManifest } from './build-lib.mjs';
+import { labRouteIndex, pnpmBuildCommand, validateAdventureManifest } from './build-lib.mjs';
+
+describe('workspace build invocation', () => {
+  it.each(['/opt/pnpm', 'C:\\Program Files\\pnpm.exe'])('runs %s directly', (cli) => {
+    expect(pnpmBuildCommand(cli, '@are/site')).toEqual({
+      file: cli, args: ['--filter', '@are/site', 'build'],
+    });
+  });
+
+  it.each(['/opt/pnpm.cjs', 'C:\\Program Files\\pnpm.js', '/opt/pnpm.mjs'])('runs %s through Node', (cli) => {
+    expect(pnpmBuildCommand(cli, '@are/lab')).toEqual({
+      file: process.execPath, args: [cli, '--filter', '@are/lab', 'build'],
+    });
+  });
+
+  it('uses PATH when the build starts outside a package script', () => {
+    expect(pnpmBuildCommand(undefined, '@are/adventure-echo-station')).toEqual({
+      file: 'pnpm', args: ['--filter', '@are/adventure-echo-station', 'build'],
+    });
+  });
+});
 
 describe('build assembly', () => {
   it('validates and normalizes an Adventure manifest', () => {

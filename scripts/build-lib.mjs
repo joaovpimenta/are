@@ -76,28 +76,33 @@ export async function validateRelativeAssets(html, directory) {
   }
 }
 
+// The standalone CLI is an executable. A JS entry point needs Node, including
+// on Windows where launching a .cmd shim would require a shell.
+export function pnpmBuildCommand(cli, workspace) {
+  const args = ['--filter', workspace, 'build'];
+  if (cli && /\.[cm]?js$/i.test(cli)) return { file: process.execPath, args: [cli, ...args] };
+  return { file: cli || 'pnpm', args };
+}
+
+function buildWorkspace(root, workspace, env = process.env) {
+  const { file, args } = pnpmBuildCommand(process.env.npm_execpath, workspace);
+  execFileSync(file, args, { cwd: root, stdio: 'inherit', env });
+}
+
 export async function assembleBuild(root) {
   const dist = join(root, 'dist');
   const build = join(root, 'build');
   const adventures = await discoverAdventures(join(root, 'adventures'));
-  // Invoke the running package-manager CLI through Node: Windows cannot spawn
-  // a .cmd shim with execFileSync, and shell execution would reinterpret args.
-  const pnpm = process.env.npm_execpath ? process.execPath : 'pnpm';
-  const pnpmArgs = process.env.npm_execpath ? [process.env.npm_execpath] : [];
 
   await rm(dist, { recursive: true, force: true });
   await rm(build, { recursive: true, force: true });
   await mkdir(dist, { recursive: true });
 
   const catalog = adventures.map(({ id, title, description }) => ({ id, title, description }));
-  execFileSync(pnpm, [...pnpmArgs, '--filter', '@are/site', 'build'], {
-    cwd: root,
-    stdio: 'inherit',
-    env: { ...process.env, ARE_ADVENTURE_CATALOG: JSON.stringify(catalog) },
-  });
-  execFileSync(pnpm, [...pnpmArgs, '--filter', '@are/lab', 'build'], { cwd: root, stdio: 'inherit' });
+  buildWorkspace(root, '@are/site', { ...process.env, ARE_ADVENTURE_CATALOG: JSON.stringify(catalog) });
+  buildWorkspace(root, '@are/lab');
   for (const adventure of adventures) {
-    execFileSync(pnpm, [...pnpmArgs, '--filter', adventure.package, 'build'], { cwd: root, stdio: 'inherit' });
+    buildWorkspace(root, adventure.package);
     const source = join(build, 'adventures', adventure.id);
     const target = join(dist, adventure.id);
     await cp(source, target, { recursive: true });
