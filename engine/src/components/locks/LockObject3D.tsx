@@ -4,21 +4,8 @@ import type { ThreeEvent } from '@react-three/fiber';
 import * as stylex from '@stylexjs/stylex';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { Group, Mesh } from 'three';
-import {
-  beginGesture,
-  isTapGesture,
-  moveGesture,
-  moveGestureRespectingPageScroll,
-  shouldCaptureAfterMove,
-  type GestureState,
-  type PointerSample,
-} from '../../input/gesture';
-import { capturePointer, releasePointer } from '../../input/pointerCapture';
-import {
-  compassDirectionForHeading,
-  headingFromOrientation,
-  isCompassDirection,
-} from '../../input/deviceCompass';
+import { useLockPress, usePatternTrace } from './lockControls';
+import { extractCompassSolution, formatCompassReadout, useCompassAutoSubmit, useCompassSensor } from './lockCompass';
 import { getCanvasQuality } from '../../core/canvasQuality';
 import type { LockDefinition } from '../../mechanisms/locks';
 import type { AreTheme, ThreeTheme } from '../../theme';
@@ -119,17 +106,6 @@ const styles = stylex.create({
 const ReducedMotionContext = createContext(false);
 let cachedWebGlSupport: boolean | undefined;
 
-type CompassDeviceOrientationEvent = DeviceOrientationEvent & {
-  webkitCompassHeading?: number;
-  webkitCompassAccuracy?: number;
-};
-
-type DeviceOrientationPermissionConstructor = typeof DeviceOrientationEvent & {
-  requestPermission?: (absolute?: boolean) => Promise<'granted' | 'denied'>;
-};
-
-type CompassPermissionState = 'checking' | 'prompt' | 'granted' | 'denied' | 'unsupported';
-
 function supportsWebGl() {
   if (cachedWebGlSupport !== undefined) return cachedWebGlSupport;
   try {
@@ -147,15 +123,6 @@ function statusColor(status: LockVisualStatus, palette: ThreeTheme) {
   if (status === 'solved') return palette.success;
   if (status === 'error') return palette.danger;
   return palette.accent;
-}
-
-function pointerSample(event: ThreeEvent<PointerEvent>): PointerSample {
-  return {
-    pointerId: event.pointerId,
-    pointerType: event.nativeEvent.pointerType,
-    clientX: event.nativeEvent.clientX,
-    clientY: event.nativeEvent.clientY,
-  };
 }
 
 function SceneLighting({ accent }: { accent: string }) {
@@ -247,14 +214,23 @@ type PhysicalButtonProps = {
   labelDistance?: number;
 };
 
+function buttonMaterial(palette: ThreeTheme, active: boolean, hovered: boolean, color?: string) {
+  const base = color ?? (active ? palette.accentSoft : palette.housingRaised);
+  return {
+    color: hovered ? palette.metalLight : base,
+    emissive: color ?? palette.accent,
+    emissiveIntensity: active ? 0.42 : hovered ? 0.18 : 0.025,
+  };
+}
+
 function PhysicalButton({
   label, position, palette, theme, onPress, active = false, disabled = false,
   color, size = [0.72, 0.54, 0.2], labelDistance = 6.6,
 }: PhysicalButtonProps) {
   const mesh = useRef<Mesh>(null);
-  const gesture = useRef<GestureState | null>(null);
   const [pressed, setPressed] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const press = useLockPress(disabled, onPress, setPressed);
   const reducedMotion = useContext(ReducedMotionContext);
 
   useFrame((_, delta) => {
@@ -263,7 +239,7 @@ function PhysicalButton({
     mesh.current.position.z = reducedMotion ? target : mesh.current.position.z + (target - mesh.current.position.z) * Math.min(1, delta * 20);
   });
 
-  const materialColor = color ?? (active ? palette.accentSoft : palette.housingRaised);
+  const material = buttonMaterial(palette, active, hovered, color);
   return (
     <group position={position}>
       <RoundedBox
@@ -275,33 +251,10 @@ function PhysicalButton({
         receiveShadow
         onPointerEnter={(event) => { event.stopPropagation(); if (!disabled) setHovered(true); }}
         onPointerLeave={() => { setHovered(false); setPressed(false); }}
-        onPointerDown={(event) => {
-          event.stopPropagation();
-          if (disabled) return;
-          gesture.current = beginGesture('press', pointerSample(event));
-          setPressed(true);
-        }}
-        onPointerMove={(event) => {
-          const current = gesture.current;
-          if (!current || current.pointerId !== event.pointerId) return;
-          const next = moveGesture(current, pointerSample(event));
-          gesture.current = next;
-          if (next.phase === 'cancelled') setPressed(false);
-        }}
-        onPointerUp={(event) => {
-          const current = gesture.current;
-          if (!current || current.pointerId !== event.pointerId) return;
-          event.stopPropagation();
-          setPressed(false);
-          if (!disabled && isTapGesture(current)) onPress();
-          gesture.current = null;
-        }}
-        onPointerCancel={() => { setPressed(false); gesture.current = null; }}
+        {...press}
       >
         <meshStandardMaterial
-          color={hovered ? palette.metalLight : materialColor}
-          emissive={color ?? palette.accent}
-          emissiveIntensity={active ? 0.42 : hovered ? 0.18 : 0.025}
+          {...material}
           metalness={0.7}
           roughness={0.28}
         />
@@ -333,19 +286,10 @@ function SequenceReadout({ sequence, theme, position = [0, 1.55, 0.12] }: {
 
 function PatternLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   const { palette, theme, sequence, status, onChoose, onSubmit, onClear } = props;
-  const gesture = useRef<GestureState | null>(null);
   const points = useMemo(() => Array.from({ length: 9 }, (_, index) => [((index % 3) - 1) * 1.15, (1 - Math.floor(index / 3)) * 0.95, 0.16] as [number, number, number]), []);
   const line = sequence.map((item) => points[Number(item) - 1]).filter(Boolean);
 
-  useEffect(() => {
-    const stop = () => { gesture.current = null; };
-    window.addEventListener('pointerup', stop);
-    return () => window.removeEventListener('pointerup', stop);
-  }, []);
-
-  const select = (value: string) => {
-    if (!sequence.includes(value)) onChoose(value);
-  };
+  const trace = usePatternTrace(status === 'solved', sequence, onChoose);
 
   return (
     <DeviceHousing palette={palette} status={status}>
@@ -358,43 +302,7 @@ function PatternLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
           <group key={value} position={position}>
             <mesh
               castShadow
-              onPointerDown={(event) => {
-                if (status === 'solved') return;
-                event.stopPropagation();
-                gesture.current = beginGesture('drag', pointerSample(event));
-              }}
-              onPointerEnter={(event) => {
-                const current = gesture.current;
-                if (!current || current.pointerId !== event.pointerId || status === 'solved') return;
-                event.stopPropagation();
-                const next = moveGestureRespectingPageScroll(current, pointerSample(event));
-                gesture.current = next;
-                if (next.phase === 'active') select(value);
-              }}
-              onPointerMove={(event) => {
-                const current = gesture.current;
-                if (!current || current.pointerId !== event.pointerId || status === 'solved') return;
-                const next = moveGestureRespectingPageScroll(current, pointerSample(event));
-                gesture.current = next;
-                if (next.phase === 'cancelled') return;
-                if (shouldCaptureAfterMove(current, next)) capturePointer(event.nativeEvent.target, event.pointerId);
-                if (next.phase === 'active') {
-                  event.stopPropagation();
-                  select(value);
-                }
-              }}
-              onPointerUp={(event) => {
-                const current = gesture.current;
-                if (!current || current.pointerId !== event.pointerId) return;
-                event.stopPropagation();
-                if (current.phase !== 'cancelled' && (current.phase === 'active' || isTapGesture(current))) select(value);
-                releasePointer(event.nativeEvent.target, event.pointerId);
-                gesture.current = null;
-              }}
-              onPointerCancel={(event) => {
-                releasePointer(event.nativeEvent.target, event.pointerId);
-                gesture.current = null;
-              }}
+              {...trace(value)}
             >
               <sphereGeometry args={[0.23, 28, 28]} />
               <meshStandardMaterial color={active ? palette.accent : palette.metalDark} emissive={palette.accent} emissiveIntensity={active ? 1.2 : 0.06} metalness={0.76} roughness={0.22} />
@@ -434,92 +342,20 @@ function DirectionLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
 
 function CompassLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   const { palette, theme, sequence, status, onSubmit, onClear } = props;
-  const [permission, setPermission] = useState<CompassPermissionState>('checking');
-  const [heading, setHeading] = useState<number | null>(null);
+  const { permission, heading, requestCompass } = useCompassSensor();
   const solution = useMemo(
-    () => Array.isArray(props.definition.solution)
-      ? props.definition.solution.filter((value): value is string => typeof value === 'string' && isCompassDirection(value))
-      : [],
+    () => extractCompassSolution(props.definition.solution),
     [props.definition.solution],
   );
+  useCompassAutoSubmit(sequence, solution, status, onSubmit);
   const nextTarget = solution[sequence.length] ?? null;
-  const currentDirection = heading === null ? null : compassDirectionForHeading(heading);
   const needleRotation = heading === null ? 0 : heading * Math.PI / 180;
   const directionPositions: Record<string, [number, number, number]> = {
     N: [0, 1.08, 0.19], NE: [0.78, 0.78, 0.19], E: [1.1, 0, 0.19], SE: [0.78, -0.78, 0.19],
     S: [0, -1.08, 0.19], SO: [-0.78, -0.78, 0.19], O: [-1.1, 0, 0.19], NO: [-0.78, 0.78, 0.19],
   };
 
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const constructor = (window as typeof window & { DeviceOrientationEvent?: DeviceOrientationPermissionConstructor }).DeviceOrientationEvent;
-    if (!constructor) {
-      setPermission('unsupported');
-      return;
-    }
-    setPermission(typeof constructor.requestPermission === 'function' ? 'prompt' : 'granted');
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleOrientation = (rawEvent: Event) => {
-      const event = rawEvent as CompassDeviceOrientationEvent;
-      const isNativeOrientationEvent = typeof window.DeviceOrientationEvent === 'function'
-        && rawEvent instanceof window.DeviceOrientationEvent;
-      const screenAngle = isNativeOrientationEvent ? window.screen.orientation?.angle ?? 0 : 0;
-      const nextHeading = headingFromOrientation({
-        alpha: event.alpha,
-        absolute: event.absolute,
-        eventType: rawEvent.type,
-        webkitCompassHeading: event.webkitCompassHeading,
-        webkitCompassAccuracy: event.webkitCompassAccuracy,
-      }, screenAngle);
-      if (nextHeading !== null) setHeading(nextHeading);
-    };
-
-    window.addEventListener('deviceorientationabsolute', handleOrientation);
-    window.addEventListener('deviceorientation', handleOrientation);
-    return () => {
-      window.removeEventListener('deviceorientationabsolute', handleOrientation);
-      window.removeEventListener('deviceorientation', handleOrientation);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (status === 'solved' || solution.length === 0 || sequence.length !== solution.length) return;
-    if (!sequence.every((value, index) => value === solution[index])) return;
-    const timer = window.setTimeout(onSubmit, 250);
-    return () => window.clearTimeout(timer);
-  }, [onSubmit, sequence, solution, status]);
-
-  const requestCompass = async () => {
-    if (typeof window === 'undefined') return;
-    const constructor = (window as typeof window & { DeviceOrientationEvent?: DeviceOrientationPermissionConstructor }).DeviceOrientationEvent;
-    if (!constructor) {
-      setPermission('unsupported');
-      return;
-    }
-    if (typeof constructor.requestPermission !== 'function') {
-      setPermission('granted');
-      return;
-    }
-    try {
-      const result = await constructor.requestPermission(true);
-      setPermission(result === 'granted' ? 'granted' : 'denied');
-    } catch {
-      setPermission('denied');
-    }
-  };
-
-  const readout = permission === 'prompt'
-    ? 'PERMISSÃO NECESSÁRIA · MAGNETÔMETRO'
-    : permission === 'denied'
-      ? 'PERMISSÃO NEGADA · USE O CONTROLE ALTERNATIVO'
-      : permission === 'unsupported'
-        ? 'BÚSSOLA INDISPONÍVEL · USE O CONTROLE ALTERNATIVO'
-        : heading === null
-          ? 'AGUARDANDO NORTE MAGNÉTICO…'
-          : `${Math.round(heading).toString().padStart(3, '0')}° · ${currentDirection} · ALVO ${nextTarget ?? 'CONCLUÍDO'}`;
+  const readout = formatCompassReadout(permission, heading, nextTarget);
 
   return (
     <DeviceHousing palette={palette} status={status}>
@@ -610,15 +446,21 @@ function PianoLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   );
 }
 
+const TERMINAL_LAYOUT = {
+  login: { title: 'TERMINAL DE CREDENCIAIS', height: 2.15, y: 0.13 },
+  password: { title: 'DECODIFICADOR LEXICAL', height: 1.55, y: 0.18 },
+};
+
 function TerminalLock3D(props: LockObject3DProps & { palette: ThreeTheme; login?: boolean }) {
   const { palette, theme, status, text, secondaryText, onTextChange, onSecondaryTextChange, onSubmit, onClear, login = false } = props;
+  const layout = login ? TERMINAL_LAYOUT.login : TERMINAL_LAYOUT.password;
   return (
     <DeviceHousing palette={palette} status={status} width={5.9} height={4.6}>
-      <LabelPlate position={[0, 1.55, 0.12]} theme={theme} width={2.6}>{login ? 'TERMINAL DE CREDENCIAIS' : 'DECODIFICADOR LEXICAL'}</LabelPlate>
-      <RoundedBox args={[4.25, login ? 2.15 : 1.55, 0.16]} radius={0.08} smoothness={4} position={[0, 0.12, 0.02]}>
+      <LabelPlate position={[0, 1.55, 0.12]} theme={theme} width={2.6}>{layout.title}</LabelPlate>
+      <RoundedBox args={[4.25, layout.height, 0.16]} radius={0.08} smoothness={4} position={[0, 0.12, 0.02]}>
         <meshStandardMaterial color={palette.metalDark} metalness={0.74} roughness={0.3} />
       </RoundedBox>
-      <Html transform center position={[0, login ? 0.13 : 0.18, 0.16]} distanceFactor={6.15}>
+      <Html transform center position={[0, layout.y, 0.16]} distanceFactor={6.15}>
         <div {...stylex.props(styles.terminal)} style={toObjectThemeStyle(theme)} onPointerDown={(event) => event.stopPropagation()}>
           <label {...stylex.props(styles.terminalLabel)}>
             {login ? 'IDENTIFICADOR' : 'PALAVRA-CHAVE'}
@@ -657,7 +499,7 @@ function Switch3D({ active, order, position, palette, theme, label, disabled, on
   onToggle: () => void;
 }) {
   const lever = useRef<Group>(null);
-  const gesture = useRef<GestureState | null>(null);
+  const press = useLockPress(disabled, onToggle);
   const reducedMotion = useContext(ReducedMotionContext);
   useFrame((_, delta) => {
     if (!lever.current) return;
@@ -672,23 +514,7 @@ function Switch3D({ active, order, position, palette, theme, label, disabled, on
       <group
         ref={lever}
         rotation={[0.58, 0, 0]}
-        onPointerDown={(event) => {
-          event.stopPropagation();
-          if (!disabled) gesture.current = beginGesture('press', pointerSample(event));
-        }}
-        onPointerMove={(event) => {
-          const current = gesture.current;
-          if (!current || current.pointerId !== event.pointerId) return;
-          gesture.current = moveGesture(current, pointerSample(event));
-        }}
-        onPointerUp={(event) => {
-          const current = gesture.current;
-          if (!current || current.pointerId !== event.pointerId) return;
-          event.stopPropagation();
-          if (!disabled && isTapGesture(current)) onToggle();
-          gesture.current = null;
-        }}
-        onPointerCancel={() => { gesture.current = null; }}
+        {...press}
       >
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.11, 0.14, 0.14, 20]} />
@@ -747,16 +573,20 @@ function GridLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   );
 }
 
+function mapMarker(coordinates: string, target: LockDefinition['location']) {
+  const [latitude, longitude] = coordinates.split(',').map(Number);
+  if (!target || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  const horizontal = Math.max(0, Math.min(1, (longitude - target.longitude) / 0.04 + 0.5));
+  const vertical = Math.max(0, Math.min(1, 0.5 - (latitude - target.latitude) / 0.04));
+  return [(horizontal - 0.5) * 4.65, (0.5 - vertical) * 2.35, 0.14] as [number, number, number];
+}
+
 function VirtualMap3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   const { palette, theme, status, coordinates, onVirtualPoint, onSelectTestLocation, onSubmit, onClear } = props;
-  const markerPosition = useMemo(() => {
-    const target = props.definition.location;
-    const [latitude, longitude] = coordinates.split(',').map(Number);
-    if (!target || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
-    const horizontal = Math.max(0, Math.min(1, (longitude - target.longitude) / 0.04 + 0.5));
-    const vertical = Math.max(0, Math.min(1, 0.5 - (latitude - target.latitude) / 0.04));
-    return [(horizontal - 0.5) * 4.65, (0.5 - vertical) * 2.35, 0.14] as [number, number, number];
-  }, [coordinates, props.definition.location]);
+  const markerPosition = useMemo(
+    () => mapMarker(coordinates, props.definition.location),
+    [coordinates, props.definition.location],
+  );
   return (
     <DeviceHousing palette={palette} status={status} width={6.2}>
       <LabelPlate position={[0, 1.55, 0.12]} theme={theme} width={2.8}>CARTOGRAFIA VIRTUAL · ±{props.definition.location?.toleranceMeters ?? 50} M</LabelPlate>
@@ -814,11 +644,27 @@ function GpsLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   );
 }
 
+const LOCK_SCENE_COMPONENTS: Record<Exclude<LockDefinition['kind'], 'numeric'>, React.ComponentType<LockObject3DProps & { palette: ThreeTheme }>> = {
+  pattern: PatternLock3D,
+  direction: DirectionLock3D,
+  compass: CompassLock3D,
+  colors: ColorLock3D,
+  musical: PianoLock3D,
+  password: TerminalLock3D,
+  login: (props) => <TerminalLock3D {...props} login />,
+  switches: SwitchBoard3D,
+  'ordered-switches': (props) => <SwitchBoard3D {...props} ordered />,
+  'grid-4x4': GridLock3D,
+  'grid-5x5': GridLock3D,
+  'virtual-geolocation': VirtualMap3D,
+  'real-geolocation': GpsLock3D,
+};
+
 function LockSceneContent(props: LockObject3DProps) {
   const palette = toThreeTheme(props.theme);
-  const common = { ...props, palette };
+  const { kind } = props.definition;
 
-  if (props.definition.kind === 'numeric') {
+  if (kind === 'numeric') {
     return (
       <Keypad3D
         value={props.text}
@@ -831,18 +677,8 @@ function LockSceneContent(props: LockObject3DProps) {
       />
     );
   }
-  if (props.definition.kind === 'pattern') return <PatternLock3D {...common} />;
-  if (props.definition.kind === 'direction') return <DirectionLock3D {...common} />;
-  if (props.definition.kind === 'compass') return <CompassLock3D {...common} />;
-  if (props.definition.kind === 'colors') return <ColorLock3D {...common} />;
-  if (props.definition.kind === 'musical') return <PianoLock3D {...common} />;
-  if (props.definition.kind === 'password') return <TerminalLock3D {...common} />;
-  if (props.definition.kind === 'login') return <TerminalLock3D {...common} login />;
-  if (props.definition.kind === 'switches') return <SwitchBoard3D {...common} />;
-  if (props.definition.kind === 'ordered-switches') return <SwitchBoard3D {...common} ordered />;
-  if (props.definition.kind === 'grid-4x4' || props.definition.kind === 'grid-5x5') return <GridLock3D {...common} />;
-  if (props.definition.kind === 'virtual-geolocation') return <VirtualMap3D {...common} />;
-  return <GpsLock3D {...common} />;
+  const Component = LOCK_SCENE_COMPONENTS[kind];
+  return <Component {...props} palette={palette} />;
 }
 
 function LockScene(props: LockObject3DProps) {
