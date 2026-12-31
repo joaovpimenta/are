@@ -23,6 +23,7 @@ import { getCanvasQuality } from '../../core/canvasQuality';
 import type { LockDefinition } from '../../mechanisms/locks';
 import type { AreTheme, ThreeTheme } from '../../theme';
 import { toObjectThemeStyle, toThreeTheme } from '../../theme';
+import { HardwareLabel } from '../hardware/HardwareLabel';
 import { AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
 import { Keypad3D } from '../keypad/Keypad3D';
 
@@ -225,12 +226,12 @@ function LabelPlate({ children, position, theme, width = 1.4 }: {
   width?: number;
 }) {
   return (
-    <Html transform center position={position} distanceFactor={6.6}>
+    <HardwareLabel transform center pointerEvents="none" position={position} distanceFactor={6.6}>
       <div
         {...stylex.props(styles.plate, width < 2 ? styles.plateNarrow : width < 2.75 ? styles.plateMedium : styles.plateWide)}
         style={toObjectThemeStyle(theme)}
       >{children}</div>
-    </Html>
+    </HardwareLabel>
   );
 }
 
@@ -306,9 +307,9 @@ function PhysicalButton({
           roughness={0.28}
         />
       </RoundedBox>
-      <Html transform center position={[0, 0, size[2] / 2 + 0.035]} distanceFactor={labelDistance}>
+      <HardwareLabel transform center pointerEvents="none" position={[0, 0, size[2] / 2 + 0.035]} distanceFactor={labelDistance}>
         <span {...stylex.props(styles.buttonLabel)} style={toObjectThemeStyle(theme)}>{label}</span>
-      </Html>
+      </HardwareLabel>
     </group>
   );
 }
@@ -533,12 +534,12 @@ function CompassLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
         <meshStandardMaterial color={palette.metalLight} metalness={0.92} roughness={0.18} />
       </mesh>
       {Object.entries(directionPositions).map(([direction, position]) => (
-        <Html key={direction} transform center position={position} distanceFactor={6.7}>
+        <HardwareLabel key={direction} transform center pointerEvents="none" position={position} distanceFactor={6.7}>
           <span
             {...stylex.props(styles.buttonLabel)}
             style={{ ...toObjectThemeStyle(theme), color: direction === nextTarget ? theme.accent : theme.text }}
           >{direction}</span>
-        </Html>
+        </HardwareLabel>
       ))}
       <group position={[0, 0, 0.3]} rotation={[0, 0, needleRotation]}>
         <mesh position={[0, 0.43, 0]}>
