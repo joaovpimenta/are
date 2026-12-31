@@ -36,3 +36,9 @@ These rules apply to changes across this repository unless a more specific rule 
 - `/lab/<component>/` pages inherit that shell and its shared StyleX styles.
 - Component pages may extend or override the base styles through StyleX composition without forking the parent visual system.
 - Lab pages should expose component behavior, states, theme/scenario variations, accessibility and override behavior while remaining usable on touch devices.
+
+## Validation, blast radius and rollback
+
+Use the package manager pinned in `package.json`. Run `pnpm quality` for lint, type checks, tests and the build. The interaction suite (`pnpm test:interaction`) exercises browser input. A unit test alone cannot show whether a tap on a projected label reaches the 3D object.
+
+Changes to `engine/src/input/` or shared controls can affect several mechanisms. Test the edited control and a second one using the same gesture. A drag should cancel the action and leave the next tap usable. To compare behavior, rebuild the lab and site from the earlier engine revision using the matching lockfile.
