@@ -1,3 +1,4 @@
+import { book, Icon } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
 import { advanceDialogue, createDialogueState } from '../../mechanisms/dialogue';
@@ -25,76 +26,12 @@ type DialoguePanelProps = {
 };
 
 const styles = stylex.create({
-  panel: {
-    display: 'grid',
-    gap: 14,
-    padding: 16,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)',
-    borderRadius: 18,
-    backgroundColor: 'color-mix(in srgb, var(--object-surface) 92%, transparent)',
-    color: 'var(--object-text)',
-  },
-  meta: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-  },
-  speaker: {
-    color: 'var(--object-accent)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 11,
-    fontWeight: 900,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-  },
-  progress: {
-    color: 'var(--object-muted)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 11,
-  },
-  text: {
-    minHeight: 56,
-    margin: 0,
-    fontSize: 15,
-    lineHeight: 1.55,
-  },
-  controls: {
-    display: 'flex',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  button: {
-    minHeight: 48,
-    paddingBlock: 9,
-    paddingInline: 13,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)',
-    borderRadius: 10,
-    color: 'var(--object-text)',
-    backgroundColor: 'var(--object-surface-raised)',
-    cursor: 'pointer',
-    fontWeight: 800,
-    ':hover': {
-      borderColor: 'var(--object-accent)',
-    },
-    ':focus-visible': {
-      outlineWidth: 3,
-      outlineStyle: 'solid',
-      outlineColor: 'var(--object-accent)',
-      outlineOffset: 2,
-    },
-  },
-  choice: {
-    flexGrow: 1,
-    textAlign: 'left',
-  },
-  complete: {
-    color: 'var(--object-success)',
-  },
+  meta: { display: 'grid', gridTemplateColumns: '46px 1fr auto', alignItems: 'center', gap: 12 },
+  speaker: { color: 'var(--print-wine)', fontWeight: 800, lineHeight: 1.15, fontSize: 19 },
+  text: { margin: '4px 0 10px', fontSize: 'clamp(19px, 3vw, 23px)', lineHeight: 1.35, textWrap: 'pretty' },
+  controls: { display: 'flex', flexWrap: 'wrap-reverse', gap: 10, justifyContent: 'flex-end' },
+  choice: { flexGrow: 1 },
+  previous: { marginRight: 'auto' },
 });
 
 export function DialoguePanel({ lines, choices = [], theme, resetKey = 0, onChoose, onComplete }: DialoguePanelProps) {
@@ -119,20 +56,21 @@ export function DialoguePanel({ lines, choices = [], theme, resetKey = 0, onChoo
   };
 
   return (
-    <section {...stylex.props(styles.panel)} style={variables} aria-label="Diálogo">
+    <section {...stylex.props(book.paper, book.note)} style={variables} aria-label="Diálogo">
       <div {...stylex.props(styles.meta)}>
+        <span {...stylex.props(book.seal)}><Icon name="dialogue" size={26} /></span>
         <span {...stylex.props(styles.speaker)}>{current.speaker}</span>
-        <span {...stylex.props(styles.progress)}>{state.lineIndex + 1}/{lines.length}</span>
+        <span {...stylex.props(book.rubric)}>{state.lineIndex + 1}/{lines.length}</span>
       </div>
       <p {...stylex.props(styles.text)} aria-live="polite" aria-atomic="true">{current.text}</p>
       {state.completed ? (
-        <strong {...stylex.props(styles.complete)}>Conversa concluída.</strong>
+        <strong {...stylex.props(book.stamp, book.success)}>Conversa concluída.</strong>
       ) : (
         <div {...stylex.props(styles.controls)}>
-          <button {...stylex.props(styles.button)} type="button" disabled={state.lineIndex === 0} onClick={() => setState((previous) => ({ ...previous, lineIndex: Math.max(0, previous.lineIndex - 1) }))}>Mensagem anterior</button>
+          {state.lineIndex > 0 && <button {...stylex.props(book.bare, styles.previous)} type="button" disabled={state.lineIndex === 0} onClick={() => setState((previous) => ({ ...previous, lineIndex: Math.max(0, previous.lineIndex - 1) }))}>Mensagem anterior</button>}
           {choices.map((choice) => (
             <button
-              {...stylex.props(styles.button, styles.choice)}
+              {...stylex.props(book.plate, styles.choice)}
               key={choice.id}
               type="button"
               onClick={() => onChoose?.(choice)}
@@ -140,8 +78,8 @@ export function DialoguePanel({ lines, choices = [], theme, resetKey = 0, onChoo
               {choice.label}
             </button>
           ))}
-          <button {...stylex.props(styles.button)} type="button" onClick={advance}>
-            {atEnd ? 'Concluir' : 'Continuar'}
+          <button {...stylex.props(book.plate)} type="button" onClick={advance}>
+            {atEnd ? 'Concluir' : 'Continuar'} <Icon name={atEnd ? 'feedback' : 'next'} size={18} />
           </button>
         </div>
       )}

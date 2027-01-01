@@ -1,3 +1,4 @@
+import { book } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useState } from 'react';
 import { createSwitchValues, matchesSwitchSolution, toggleSwitch } from '../../mechanisms/switches';
@@ -14,89 +15,11 @@ type SwitchGroupProps = {
 };
 
 const styles = stylex.create({
-  panel: {
-    display: 'grid',
-    gap: 13,
-    padding: 16,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)',
-    borderRadius: 18,
-    backgroundColor: 'color-mix(in srgb, var(--object-surface) 92%, transparent)',
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: 10,
-    color: 'var(--object-text)',
-    fontSize: 13,
-    fontWeight: 800,
-  },
-  list: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(92px, 1fr))',
-    gap: 8,
-  },
-  switch: {
-    display: 'grid',
-    gap: 7,
-    justifyItems: 'center',
-    minHeight: 74,
-    padding: 10,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 22%, transparent)',
-    borderRadius: 12,
-    color: 'var(--object-text)',
-    backgroundColor: 'var(--object-surface-raised)',
-    cursor: 'pointer',
-    fontSize: 11,
-    fontWeight: 800,
-    ':hover': {
-      borderColor: 'var(--object-accent)',
-    },
-    ':focus-visible': {
-      outlineWidth: 3,
-      outlineStyle: 'solid',
-      outlineColor: 'var(--object-accent)',
-      outlineOffset: 2,
-    },
-  },
-  lever: {
-    display: 'flex',
-    alignItems: 'center',
-    width: 34,
-    height: 18,
-    padding: 2,
-    borderRadius: 999,
-    backgroundColor: 'var(--object-muted)',
-    transitionProperty: 'background-color, transform',
-    transitionDuration: '140ms',
-    '@media (prefers-reduced-motion: reduce)': {
-      transitionDuration: '0.01ms',
-    },
-  },
-  leverOn: {
-    backgroundColor: 'var(--object-accent)',
-    transform: 'rotate(-8deg)',
-  },
-  knob: {
-    width: 14,
-    height: 14,
-    borderRadius: '50%',
-    backgroundColor: 'var(--object-surface)',
-    transitionProperty: 'transform',
-    transitionDuration: '140ms',
-    '@media (prefers-reduced-motion: reduce)': {
-      transitionDuration: '0.01ms',
-    },
-  },
-  knobOn: {
-    transform: 'translateX(16px)',
-  },
-  solved: {
-    borderColor: 'var(--object-success)',
-  },
+  list: { display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 110px), 1fr))' },
+  switch: { flexDirection: 'column', minHeight: 110, padding: 10, gap: 5 },
+  lever: { display: 'flex', padding: 3, borderRadius: 18, width: 54, backgroundColor: 'var(--print-desk)', boxShadow: 'inset 0 1px 4px #11090288' },
+  knob: { width: 22, height: 22, borderRadius: '50%', backgroundImage: 'radial-gradient(circle at 32% 25%, var(--print-light), var(--object-metal) 55%, var(--print-rule))', transition: 'transform var(--print-speed, 170ms) ease-out', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } },
+  knobOn: { transform: 'translateX(26px)' },
 });
 
 export function SwitchGroup({ labels, solution, theme, resetKey = 0, onChange, onSolved }: SwitchGroupProps) {
@@ -123,15 +46,15 @@ export function SwitchGroup({ labels, solution, theme, resetKey = 0, onChange, o
   };
 
   return (
-    <section {...stylex.props(styles.panel)} style={variables} aria-label="Grupo de interruptores">
-      <div {...stylex.props(styles.header)}>
+    <section {...stylex.props(book.paper, book.note)} style={variables} aria-label="Grupo de interruptores">
+      <div {...stylex.props(book.line, book.rubric)}>
         <span>Interruptores</span>
         <span role="status">{solved ? 'Combinação correta.' : 'Ajuste a combinação.'}</span>
       </div>
       <div {...stylex.props(styles.list)}>
         {solution.map((value, index) => (
           <button
-            {...stylex.props(styles.switch, solved ? styles.solved : undefined)}
+            {...stylex.props(book.plate, styles.switch, values[index] ? book.lit : undefined)}
             key={index}
             type="button"
             aria-label={`${labels?.[index] ?? `Interruptor ${index + 1}`}: ${values[index] ? 'ligado' : 'desligado'}`}
@@ -139,7 +62,7 @@ export function SwitchGroup({ labels, solution, theme, resetKey = 0, onChange, o
             disabled={solved}
             onClick={() => toggle(index)}
           >
-            <span {...stylex.props(styles.lever, values[index] ? styles.leverOn : undefined)} aria-hidden="true">
+            <span {...stylex.props(styles.lever)} aria-hidden="true">
               <span {...stylex.props(styles.knob, values[index] ? styles.knobOn : undefined)} />
             </span>
             {labels?.[index] ?? `SW-${index + 1}`}

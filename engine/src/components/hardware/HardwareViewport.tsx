@@ -1,6 +1,5 @@
 import { Canvas, events, useFrame, useThree, type RootStore } from '@react-three/fiber';
-import * as stylex from '@stylexjs/stylex';
-import { Component, useLayoutEffect, useState, type ReactNode } from 'react';
+import { useLayoutEffect, type ReactNode } from 'react';
 import { getCanvasQuality } from '../../core/canvasQuality';
 import { clientPointToNdc } from '../../input/coordinates';
 
@@ -18,60 +17,28 @@ function canvasPointerEvents(store: RootStore) {
   return manager;
 }
 
-const styles = stylex.create({
-  fallback: { display: 'grid', alignContent: 'center', minHeight: 240, padding: 24, color: 'inherit', fontSize: 15, lineHeight: 1.6 },
-});
-
-let webglSupported: boolean | undefined;
-function supportsWebGL() {
-  if (typeof document === 'undefined') return false;
-  if (webglSupported !== undefined) return webglSupported;
-  try {
-    const context = document.createElement('canvas').getContext('webgl2');
-    webglSupported = context !== null;
-    context?.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch { webglSupported = false; }
-  return webglSupported;
-}
-
-function Unavailable() {
-  return <div {...stylex.props(styles.fallback)} role="status">A visualização 3D não está disponível. Continue o enigma pelos botões e controles da página.</div>;
-}
-
-class ViewportBoundary extends Component<{ children: ReactNode }, { unavailable: boolean }> {
-  state = { unavailable: false };
-  static getDerivedStateFromError() { return { unavailable: true }; }
-  render() {
-    return this.state.unavailable
-      ? <Unavailable />
-      : this.props.children;
-  }
-}
-
-function CameraFit({ cameraZ }: { cameraZ: number }) {
+function CameraFit({ cameraZ, minAspect }: { cameraZ: number; minAspect: number }) {
   const { camera, size, invalidate } = useThree();
   useLayoutEffect(() => {
     // Preserve the artifact's full width on narrow portrait screens.
-    camera.position.z = cameraZ * Math.max(1, 1.1 / (size.width / Math.max(1, size.height)));
+    camera.position.z = cameraZ * Math.max(1, minAspect / (size.width / Math.max(1, size.height)));
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, cameraZ, size.width, size.height, invalidate]);
+  }, [camera, cameraZ, minAspect, size.width, size.height, invalidate]);
   useFrame(({ gl }) => { gl.domElement.dataset.sceneReady = 'true'; });
   return null;
 }
 
-export function HardwareViewport({ children, ariaLabel, cameraZ = 7.5 }: { children: ReactNode; ariaLabel: string; cameraZ?: number }) {
+export function HardwareViewport({ children, ariaLabel, cameraZ = 7.5, minAspect = 1.1 }: { children: ReactNode; ariaLabel: string; cameraZ?: number; minAspect?: number }) {
   const quality = getCanvasQuality();
-  const [supported] = useState(supportsWebGL);
-  if (!supported) return <Unavailable />;
-  return <ViewportBoundary>
-    <Canvas events={canvasPointerEvents} aria-label={ariaLabel} shadows="percentage" frameloop="demand" camera={{ position: [0, 0.12, cameraZ], fov: 38 }} dpr={quality.dpr} gl={{ antialias: true, powerPreference: 'high-performance' }} fallback={<p {...stylex.props(styles.fallback)}>Use os controles da página para continuar sem a visualização 3D.</p>}>
-      <ambientLight intensity={0.72} />
+  return (
+    <Canvas events={canvasPointerEvents} aria-label={ariaLabel} shadows="percentage" frameloop="demand" camera={{ position: [0, 0.12, cameraZ], fov: 38 }} dpr={quality.dpr} gl={{ antialias: true, powerPreference: 'high-performance' }}>
+      <ambientLight intensity={1.22} />
       <directionalLight position={[4, 6, 7]} intensity={2.2} castShadow />
       <directionalLight position={[-5, 1, 4]} intensity={0.72} />
-      <hemisphereLight color="#bceeff" groundColor="#05070b" intensity={0.34} />
+      <hemisphereLight color="#fff2cc" groundColor="#703817" intensity={0.7} />
       {children}
-      <CameraFit cameraZ={cameraZ} />
+      <CameraFit cameraZ={cameraZ} minAspect={minAspect} />
     </Canvas>
-  </ViewportBoundary>;
+  );
 }

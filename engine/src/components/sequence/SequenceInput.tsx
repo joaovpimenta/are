@@ -1,3 +1,4 @@
+import { book } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { createSequenceState, transitionSequence } from '../../mechanisms/sequence';
@@ -15,73 +16,10 @@ type SequenceInputProps = {
 };
 
 const styles = stylex.create({
-  panel: {
-    display: 'grid',
-    gap: 13,
-    padding: 16,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)',
-    borderRadius: 18,
-    backgroundColor: 'color-mix(in srgb, var(--object-surface) 92%, transparent)',
-  },
-  header: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: 10,
-    color: 'var(--object-text)',
-    fontSize: 13,
-    fontWeight: 800,
-  },
-  hint: {
-    color: 'var(--object-muted)',
-    fontSize: 11,
-    fontWeight: 600,
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-    gap: 8,
-  },
-  tile: {
-    minHeight: 52,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 22%, transparent)',
-    borderRadius: 11,
-    color: 'var(--object-text)',
-    backgroundColor: 'var(--object-surface-raised)',
-    cursor: 'pointer',
-    fontSize: 18,
-    fontWeight: 900,
-    touchAction: 'manipulation',
-    ':hover': {
-      borderColor: 'var(--object-accent)',
-    },
-    ':focus-visible': {
-      outlineWidth: 3,
-      outlineStyle: 'solid',
-      outlineColor: 'var(--object-accent)',
-      outlineOffset: 2,
-    },
-  },
-  tileSelected: {
-    borderColor: 'var(--object-accent)',
-    color: 'var(--object-accent)',
-    backgroundColor: 'var(--object-accent-soft)',
-  },
-  status: {
-    margin: 0,
-    minHeight: 18,
-    color: 'var(--object-muted)',
-    fontSize: 12,
-  },
-  success: {
-    color: 'var(--object-success)',
-  },
-  error: {
-    color: 'var(--object-danger)',
-  },
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 9 },
+  tile: { position: 'relative', minHeight: 68, fontSize: 29, fontFamily: 'Georgia, serif', padding: 6 },
+  order: { position: 'absolute', right: 8, bottom: 6, fontSize: 15, fontWeight: 700 },
+  status: { textAlign: 'center', margin: 0, fontWeight: 700 },
 });
 
 export function SequenceInput({ symbols, solution, theme, resetKey = 0, onChange, onSolved, onError }: SequenceInputProps) {
@@ -124,27 +62,29 @@ export function SequenceInput({ symbols, solution, theme, resetKey = 0, onChange
   const statusLabel = state.status === 'solved' ? 'Sequência correta.' : state.status === 'error' ? 'Sequência incorreta. Tente outra vez.' : 'Escolha cada símbolo uma vez.';
 
   return (
-    <section {...stylex.props(styles.panel)} style={variables} aria-label="Entrada de sequência">
-      <div {...stylex.props(styles.header)}>
+    <section {...stylex.props(book.paper, book.note)} style={variables} aria-label="Entrada de sequência">
+      <div {...stylex.props(book.line, book.rubric)}>
         <span>Sequência</span>
-        <span {...stylex.props(styles.hint)}>{state.selection.length}/{solution.length}</span>
+        <span>{state.selection.length}/{solution.length}</span>
       </div>
       <div {...stylex.props(styles.grid)}>
         {symbols.map((symbol, index) => (
           <button
-            {...stylex.props(styles.tile, state.selection.includes(index) ? styles.tileSelected : undefined)}
+            {...stylex.props(book.plate, styles.tile, state.selection.includes(index) ? book.lit : undefined)}
             key={`${symbol}-${index}`}
             type="button"
             aria-label={`Símbolo ${symbol}, posição ${index + 1}`}
             aria-pressed={state.selection.includes(index)}
+            aria-description={state.selection.includes(index) ? `Ordem ${state.selection.indexOf(index) + 1}` : undefined}
             disabled={state.status === 'solved'}
             onClick={() => choose(index)}
           >
             {symbol}
+            {state.selection.includes(index) && <span {...stylex.props(styles.order)}>{state.selection.indexOf(index) + 1}</span>}
           </button>
         ))}
       </div>
-      <p {...stylex.props(styles.status, state.status === 'solved' ? styles.success : state.status === 'error' ? styles.error : undefined)} aria-live="polite">
+      <p {...stylex.props(styles.status, state.status === 'solved' ? book.success : state.status === 'error' ? book.error : undefined)} aria-live="polite">
         {statusLabel}
       </p>
     </section>

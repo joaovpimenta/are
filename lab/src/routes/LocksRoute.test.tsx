@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AdventureSession, AdventureSessionSnapshot } from '@are/engine/session/adventureSession';
 import { defaultTheme } from '@are/engine/theme';
@@ -38,10 +38,11 @@ describe('LocksRoute', () => {
       const section = container.querySelector<HTMLElement>(`#lock-${preset.definition.id}`)!;
       expect(section.querySelector(`[data-three-lock="${preset.definition.kind}"]`)).not.toBeNull();
     }
-    expect(screen.getByRole('heading', { name: /^Numérico$/ })).toBeVisible();
-    expect(screen.getByRole('heading', { name: /^Geoloc\. real$/ })).toBeVisible();
 
     const numeric = container.querySelector<HTMLElement>('#lock-numeric')!;
+    const geo = container.querySelector<HTMLElement>('#lock-real-geolocation')!;
+    expect(within(numeric).getByRole('heading', { name: /^Numérico$/ })).toBeVisible();
+    expect(within(geo).getByRole('heading', { name: /^Geoloc\. real$/ })).toBeVisible();
     fireEvent.change(within(numeric).getByLabelText('Código numérico'), { target: { value: '1234' } });
     fireEvent.click(within(numeric).getByRole('button', { name: 'Validar' }));
 

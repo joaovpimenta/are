@@ -80,18 +80,19 @@ test('Echo Station preserves input, gates scenes, keeps clues and offers a safe 
   await expect(page.getByRole('heading', { name: 'ARE', exact: true })).toBeVisible();
 });
 
-test('mobile Echo Station keeps controls first, targets reachable, help optional and canvas scrollable', async ({ page, browserName }) => {
+test('mobile Echo Station embeds the controls in the radio and keeps help optional and canvas scrollable', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.goto('/echo-station/');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.getByRole('button', { name: 'Concluir', exact: true }).click();
-  const controls = page.getByRole('complementary', { name: 'Controles do rádio' });
+  const radio = page.getByLabel('Rádio de ondas curtas da Echo Station');
   const canvas = page.getByLabel('Rádio de ondas curtas da Echo Station').locator('canvas');
   await expect(canvas).toBeVisible();
   await expect(canvas).toHaveAttribute('data-scene-ready', 'true');
-  const controlBox = await controls.boundingBox();
-  const canvasBox = await canvas.boundingBox();
-  expect(controlBox!.y).toBeLessThan(canvasBox!.y);
+  await expect(radio.getByRole('slider', { name: 'Frequência do rádio' })).toBeAttached();
+  await expect(page.getByRole('slider')).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Controles alternativos acessíveis' })).toHaveCount(0);
+  await expect(radio.getByRole('button', { name: 'Aumentar frequência' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect(await canvas.evaluate((element) => getComputedStyle(element).touchAction)).toBe('pan-y');
   const increaseBox = await page.getByRole('button', { name: 'Aumentar frequência' }).boundingBox();

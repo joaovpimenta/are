@@ -1,3 +1,4 @@
+import { book } from '@are/engine/components/folio/Book';
 import * as stylex from '@stylexjs/stylex';
 import { useMachine } from '@xstate/react';
 import { Keypad3D } from '@are/engine/components/keypad/Keypad3D';
@@ -24,14 +25,19 @@ export function KeypadRoute({ entry, theme, reducedMotion, resetVersion, session
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (status === 'solved') return;
+      if (status === 'solved' || event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target;
+      if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable]')) return;
       if (/^[0-9]$/.test(event.key)) send({ type: 'PRESS', digit: event.key });
-      else if (event.key === 'Enter') send({ type: 'SUBMIT' });
+      else if (event.key === 'Enter' && (target === document.body || (target instanceof Element && target.closest('[data-keypad], [data-key]') && keypad.context.value.length === 4))) {
+        event.preventDefault();
+        send({ type: 'SUBMIT' });
+      }
       else if (event.key === 'Backspace' || event.key === 'Escape') send({ type: 'CLEAR' });
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [send, status]);
+  }, [send, status, keypad.context.value]);
 
   const press = (label: string) => {
     if (status === 'solved') return;
@@ -44,8 +50,8 @@ export function KeypadRoute({ entry, theme, reducedMotion, resetVersion, session
     <MechanismPage
       entry={entry}
       status={status}
-      visual={<HardwareCanvas ariaLabel="Painel de acesso 3D"><Keypad3D value={keypad.context.value} status={status} theme={theme} reducedMotion={reducedMotion} onDigit={(digit) => send({ type: 'PRESS', digit })} onClear={() => send({ type: 'CLEAR' })} onSubmit={() => send({ type: 'SUBMIT' })} /></HardwareCanvas>}
-      controls={<div {...stylex.props(labStyles.keypadControls)}>{keys.map((label) => <button {...stylex.props(labStyles.controlButton)} key={label} type="button" disabled={status === 'solved'} onClick={() => press(label)}>{label}</button>)}</div>}
+      visual={<HardwareCanvas ariaLabel="Painel de acesso 3D" minAspect={0.8}><Keypad3D value={keypad.context.value} status={status} theme={theme} reducedMotion={reducedMotion} onDigit={(digit) => send({ type: 'PRESS', digit })} onClear={() => send({ type: 'CLEAR' })} onSubmit={() => send({ type: 'SUBMIT' })} /></HardwareCanvas>}
+      controls={<><output {...stylex.props(labStyles.controlReadout, labStyles.keypadReadout)} aria-label="Código digitado">{keypad.context.value || '----'}</output><div data-keypad {...stylex.props(labStyles.keypadControls)}>{keys.map((label) => <button {...stylex.props(book.plate, labStyles.controlButton, label === 'C' && book.wine)} key={label} type="button" disabled={status === 'solved'} onClick={() => press(label)}>{label}</button>)}</div></>}
       telemetry={<span>entrada={keypad.context.value || '----'}</span>}
     />
   );

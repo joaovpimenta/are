@@ -1,56 +1,54 @@
 import * as stylex from '@stylexjs/stylex';
+import { book, Icon } from '../../engine/src/components/folio/Book';
+import { StationSeal } from '../../engine/src/components/folio/StationSeal';
+import { defaultTheme, toObjectThemeStyle } from '../../engine/src/theme';
 
-const focusRing = { outlineWidth: 3, outlineStyle: 'solid', outlineColor: '#61dafb', outlineOffset: 3 } as const;
 const styles = stylex.create({
-  page: {
-    display: 'grid',
-    alignItems: 'center',
-    minHeight: '100dvh',
-    paddingBlock: 'clamp(44px, 8vw, 96px)',
-    paddingInline: 16,
-    color: '#f4f5f7',
-    backgroundColor: '#070a0f',
-    backgroundImage: 'radial-gradient(circle at 18% -10%, #15374a, #070a0f 34rem)',
-    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  page: { display: 'grid', placeItems: 'center', paddingBlock: 'clamp(22px, 6vh, 70px)' },
+  volume: {
+    width: 'min(940px, 100%)', display: 'grid',
+    gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', '@media (max-width: 699px)': 'minmax(0, 1fr)' },
+    boxShadow: '0 4px 0 var(--print-rule), 0 7px 0 var(--print-paper), 0 12px 0 var(--object-surface), 0 22px 34px #040901a3',
+    textAlign: 'center', borderRadius: 5, borderWidth: 5, borderStyle: 'solid', borderColor: 'var(--object-surface)',
   },
-  shell: { width: 'min(980px, 100%)', marginInline: 'auto' },
-  eyebrow: { margin: 0, color: '#61dafb', fontFamily: 'ui-monospace, monospace', fontSize: 12, fontWeight: 900, letterSpacing: 1.8 },
-  title: { margin: '8px 0 14px', fontSize: 'clamp(52px, 12vw, 108px)', lineHeight: 0.85, letterSpacing: '-0.07em' },
-  lede: { maxWidth: 580, margin: 0, color: '#91a0b4', fontSize: 17, lineHeight: 1.6 },
-  lab: {
-    display: 'inline-flex', alignItems: 'center', minHeight: 48, marginBlock: '14px 48px', paddingInline: 16, borderWidth: 1, borderStyle: 'solid', borderColor: '#2f829c', borderRadius: 10, color: '#dff9ff', backgroundColor: '#101722', textDecoration: 'none', fontWeight: 850,
-    ':hover': { borderColor: '#61dafb' }, ':focus-visible': focusRing,
+  cover: {
+    display: 'grid', placeItems: 'center', alignContent: 'center', gap: 12,
+    padding: 'clamp(22px, 5vw, 52px)', minHeight: { default: 560, '@media (max-width: 699px)': 0 },
+    borderWidth: 4, borderStyle: 'double', borderColor: 'var(--object-metal)', color: 'var(--object-accent)',
+    backgroundColor: 'var(--object-surface)', backgroundImage: 'var(--paper-grain), linear-gradient(120deg, #ecffc112, transparent 65%, #0004)',
+    backgroundBlendMode: 'soft-light, normal', boxShadow: 'inset 9px 0 13px #0005, inset -9px 0 16px #0005',
   },
-  grid: { display: 'grid', gap: 10 },
-  card: {
-    display: 'grid', gridTemplateColumns: { default: 'auto 1fr auto', '@media (max-width: 560px)': 'auto 1fr' }, alignItems: 'center', gap: 16, minHeight: 94, padding: 16, borderWidth: 1, borderStyle: 'solid', borderColor: '#20313d', borderRadius: 16, color: '#f4f5f7', backgroundColor: '#101722', textDecoration: 'none',
-    ':hover': { borderColor: '#61dafb', backgroundColor: '#16212d' }, ':focus-visible': focusRing,
-  },
-  index: { display: 'grid', placeItems: 'center', width: 42, height: 42, borderRadius: 10, color: '#61dafb', backgroundColor: '#143b4a', fontFamily: 'ui-monospace, monospace', fontSize: 12, fontWeight: 900 },
-  copy: { display: 'grid', gap: 5 },
-  description: { color: '#91a0b4', fontSize: 13, lineHeight: 1.45 },
-  action: { color: '#61dafb', fontFamily: 'ui-monospace, monospace', fontSize: 11, fontWeight: 850, '@media (max-width: 560px)': { gridColumn: 2 } },
-  empty: { color: '#91a0b4' },
+  seal: { width: { default: '100%', '@media (max-width: 699px)': 'min(224px, 75%)' } },
+  title: { margin: 0, fontSize: 'clamp(56px, 10vw, 96px)', lineHeight: .95, textShadow: '0 2px 0 #522e14, 0 4px 6px #0009' },
+  name: { margin: 0, fontSize: 'clamp(14px, 2.8vw, 18px)', letterSpacing: '.12em', textTransform: 'uppercase' },
+  directory: { display: 'grid', alignContent: 'center', justifyItems: 'center', gap: 18, padding: 'clamp(20px, 4vw, 46px)' },
+  adventure: { display: 'grid', gap: 16, justifyItems: 'center', textDecoration: 'none', color: 'inherit',
+    ':hover': { color: 'var(--print-wine)' }, ':focus-visible': { outline: '3px solid var(--print-wine)', outlineOffset: 4 } },
+  heading: { fontSize: 'clamp(44px, 7vw, 68px)', color: 'var(--print-wine)' },
+  copy: { fontSize: 19, lineHeight: 1.36, maxWidth: '28ch' },
+  play: { width: '100%', fontSize: 19, minHeight: 52 },
+  lab: { borderTopWidth: 3, borderTopStyle: 'double', borderTopColor: 'var(--print-rule)', marginTop: 6, paddingTop: 16, color: 'var(--print-wine)' },
 });
 
 export function App() {
-  return (
-    <main {...stylex.props(styles.page)}>
-      <div {...stylex.props(styles.shell)}>
-        <p {...stylex.props(styles.eyebrow)}>ADVENTURE ROOMS ENGINE</p>
+  return <main {...stylex.props(book.desk, styles.page)} style={toObjectThemeStyle(defaultTheme)}>
+    <div {...stylex.props(styles.volume)}>
+      <header {...stylex.props(styles.cover)}>
         <h1 {...stylex.props(styles.title)}>ARE</h1>
-        <p {...stylex.props(styles.lede)}>Objetos diegéticos, mecanismos profundos e Adventures interativas verificáveis.</p>
-        <a {...stylex.props(styles.lab)} href="./lab/">Abrir Lab de mecanismos →</a>
-        <section {...stylex.props(styles.grid)} aria-label="Adventures">
-          {__ARE_ADVENTURES__.length === 0 ? <p {...stylex.props(styles.empty)}>Nenhuma Adventure disponível.</p> : __ARE_ADVENTURES__.map((adventure, index) => (
-            <a {...stylex.props(styles.card)} key={adventure.id} href={`./${adventure.id}/`}>
-              <span {...stylex.props(styles.index)}>{String(index + 1).padStart(2, '0')}</span>
-              <span {...stylex.props(styles.copy)}><strong>{adventure.title}</strong><small {...stylex.props(styles.description)}>{adventure.description}</small></span>
-              <b {...stylex.props(styles.action)}>ABRIR →</b>
-            </a>
-          ))}
-        </section>
-      </div>
-    </main>
-  );
+        <p {...stylex.props(styles.name)}>Adventure Rooms Engine</p>
+        <div {...stylex.props(styles.seal)}><StationSeal /></div>
+      </header>
+      <section {...stylex.props(book.paper, styles.directory)} aria-label="Adventures">
+        {__ARE_ADVENTURES__.length === 0 && <p>Nenhuma aventura disponível.</p>}
+        {__ARE_ADVENTURES__.map((adventure) => (
+          <a {...stylex.props(styles.adventure)} key={adventure.id} href={`./${adventure.id}/`}>
+            <strong {...stylex.props(book.script, styles.heading)}>{adventure.title}</strong>
+            <span {...stylex.props(styles.copy)}>{adventure.description}</span>
+            <span {...stylex.props(book.plate, styles.play)}>Abrir aventura <Icon name="next" /></span>
+          </a>
+        ))}
+        <a {...stylex.props(book.bare, styles.lab)} href="./lab/"><Icon name="book" />Abrir Lab de mecanismos</a>
+      </section>
+    </div>
+  </main>;
 }

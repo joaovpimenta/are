@@ -1,3 +1,4 @@
+import { book, Icon } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
 import type { AreTheme } from '../../theme';
 import { toObjectThemeStyle } from '../../theme';
@@ -13,70 +14,8 @@ type FeedbackPanelProps = {
 };
 
 const styles = stylex.create({
-  panel: {
-    display: 'grid',
-    gap: 8,
-    padding: 16,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)',
-    borderRadius: 18,
-    backgroundColor: 'color-mix(in srgb, var(--object-surface) 92%, transparent)',
-    color: 'var(--object-text)',
-  },
-  panelSuccess: {
-    borderColor: 'var(--object-success)',
-    boxShadow: '0 0 26px color-mix(in srgb, var(--object-success) 22%, transparent)',
-  },
-  panelError: {
-    borderColor: 'var(--object-danger)',
-    boxShadow: '0 0 26px color-mix(in srgb, var(--object-danger) 22%, transparent)',
-  },
-  eyebrow: {
-    margin: 0,
-    color: 'var(--object-muted)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 10,
-    fontWeight: 900,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  title: {
-    margin: 0,
-    fontSize: 15,
-  },
-  message: {
-    margin: 0,
-    color: 'var(--object-muted)',
-    fontSize: 12,
-    lineHeight: 1.5,
-  },
-  successText: {
-    color: 'var(--object-success)',
-  },
-  errorText: {
-    color: 'var(--object-danger)',
-  },
-  button: {
-    justifySelf: 'start',
-    minHeight: 48,
-    paddingBlock: 8,
-    paddingInline: 12,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 26%, transparent)',
-    borderRadius: 9,
-    color: 'var(--object-text)',
-    backgroundColor: 'var(--object-surface-raised)',
-    cursor: 'pointer',
-    fontWeight: 800,
-    ':focus-visible': {
-      outlineWidth: 3,
-      outlineStyle: 'solid',
-      outlineColor: 'var(--object-accent)',
-      outlineOffset: 2,
-    },
-  },
+  panel: { justifyItems: 'center', textAlign: 'center' },
+  message: { maxWidth: '36ch', margin: 0 },
 });
 
 export function FeedbackPanel({ status, title, message, theme, onReset }: FeedbackPanelProps) {
@@ -87,18 +26,18 @@ export function FeedbackPanel({ status, title, message, theme, onReset }: Feedba
 
   return (
     <section
-      {...stylex.props(styles.panel, status === 'success' ? styles.panelSuccess : status === 'error' ? styles.panelError : undefined)}
+      {...stylex.props(book.paper, book.note, styles.panel)}
       style={variables}
       aria-live="polite"
       aria-atomic="true"
     >
-      <p {...stylex.props(styles.eyebrow)}>{label}</p>
-      <h3 {...stylex.props(styles.title, status === 'success' ? styles.successText : status === 'error' ? styles.errorText : undefined)}>
+      <p {...stylex.props(book.stamp, status === 'success' && book.success)}><Icon name={status === 'success' ? 'feedback' : status === 'error' ? 'reset' : 'motion'} size={18} /> {label}</p>
+      <h3 {...stylex.props(book.title, status === 'success' ? book.success : status === 'error' ? book.error : undefined)}>
         {title ?? fallbackTitle}
       </h3>
       <p {...stylex.props(styles.message)}>{message ?? fallbackMessage}</p>
       {onReset ? (
-        <button {...stylex.props(styles.button)} type="button" onClick={onReset}>
+        <button {...stylex.props(book.plate)} type="button" onClick={onReset}>
           Resetar objeto
         </button>
       ) : null}

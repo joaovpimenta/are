@@ -19,31 +19,25 @@ export type AreTheme = {
 };
 
 export const defaultTheme: AreTheme = {
-  background: '#070a0f',
-  surface: '#101722',
-  surfaceRaised: '#182231',
-  text: '#f5f7fb',
-  muted: '#91a0b4',
-  accent: '#61dafb',
-  accentSoft: '#143b4a',
-  success: '#66f0a8',
-  danger: '#ff657a',
-  warning: '#ffc857',
-  metal: '#9aa8b8',
-  metalDark: '#26313d',
-  metalLight: '#d7e1ea',
-  ink: '#05090e',
-  glow: '#77e4ff',
+  background: '#092620', surface: '#164339', surfaceRaised: '#326457',
+  text: '#fff3d2', muted: '#e5cfa4', accent: '#f6ce81', accentSoft: '#763023',
+  success: '#92e8be', danger: '#ff9381', warning: '#f6c773',
+  metal: '#ca9146', metalDark: '#613b21', metalLight: '#ffe5a2',
+  ink: '#102525', glow: '#ffdc94',
 };
 
 export const amberTheme: AreTheme = {
   ...defaultTheme,
-  accent: '#ffb84d',
-  accentSoft: '#4d2c08',
-  glow: '#ffc466',
-  surface: '#15110b',
-  surfaceRaised: '#21180d',
+  background: '#29170e', surface: '#582b1a', surfaceRaised: '#864721',
+  accent: '#ffd289', accentSoft: '#195046', glow: '#ffc466',
+  ink: '#281710', metal: '#e29b53', metalDark: '#70472c',
 };
+
+export const paper = {
+  '--print-paper': '#f9dfab', '--print-light': '#ffefcb', '--print-edge': '#db973c57',
+  '--print-rule': '#966030', '--print-ink': '#332015', '--print-wine': '#79212a',
+  '--print-success': '#125039', '--print-disabled': '#5c5749',
+} as const;
 
 export type ThreeTheme = {
   housing: string;
@@ -81,6 +75,8 @@ export function toThreeTheme(theme: AreTheme): ThreeTheme {
 
 export function toObjectThemeStyle(theme: AreTheme): CSSProperties {
   return {
+    ...paper,
+    '--print-desk': theme.background,
     '--object-accent': theme.accent,
     '--object-accent-soft': theme.accentSoft,
     '--object-surface': theme.surface,

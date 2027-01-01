@@ -8,37 +8,23 @@ import { beginGesture, isTapGesture, moveGesture, type GestureState, type Pointe
 import { interactionDebugEnabled, recordPointerDebug } from '../../input/interactionDebug';
 import type { AreTheme } from '../../theme';
 import { toObjectThemeStyle, toThreeTheme } from '../../theme';
+import { HardwareButton } from '../hardware/HardwareButton';
 import { HardwareLabel } from '../hardware/HardwareLabel';
-import { AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
+import { Beading, AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
 
 const styles = stylex.create({
-  keyLabel: {
-    width: 34,
-    height: 34,
-    display: 'grid',
-    placeItems: 'center',
-    borderRadius: 9,
-    color: 'var(--object-text)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontWeight: 800,
-    fontSize: 14,
-    lineHeight: 1,
-    userSelect: 'none',
-    pointerEvents: 'none',
-    textShadow: '0 0 12px var(--object-accent)',
-  },
   display: {
-    minWidth: 118,
-    padding: '7px 12px',
+    display: 'block', minWidth: 118,
+    padding: '6px 12px',
     borderRadius: 7,
     textAlign: 'center',
     color: 'var(--object-text)',
     backgroundColor: 'color-mix(in srgb, var(--object-surface) 90%, black)',
-    border: '1px solid color-mix(in srgb, var(--object-accent) 24%, transparent)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    borderWidth: 1, borderStyle: 'solid', borderColor: 'color-mix(in srgb, var(--object-accent) 24%, transparent)',
+    fontFamily: 'Alegreya, Georgia, serif',
     fontWeight: 700,
-    fontSize: 12,
-    letterSpacing: 4,
+    fontSize: 17,
+    letterSpacing: 4, lineHeight: 1,
     boxShadow: '0 0 24px color-mix(in srgb, var(--object-accent) 14%, transparent)',
     userSelect: 'none',
     pointerEvents: 'none',
@@ -128,19 +114,20 @@ function KeyButton({ label, position, theme, disabled, reducedMotion = false, on
         <boxGeometry args={[0.82, 0.64, 0.26]} />
         <meshBasicMaterial color={theme.accent} transparent opacity={debugHitTargets ? 0.16 : 0} depthWrite={false} />
       </mesh>
-      <mesh ref={mesh} castShadow receiveShadow>
-        <boxGeometry args={[0.72, 0.54, 0.22]} />
+      <RoundedBox args={[0.79, 0.61, 0.12]} radius={0.08} smoothness={2} position={[0, 0, 0.01]}>
+        <meshStandardMaterial color={theme.metal} metalness={0.45} roughness={0.25} />
+      </RoundedBox>
+      <RoundedBox ref={mesh} args={[0.72, 0.54, 0.22]} radius={0.07} smoothness={2} castShadow receiveShadow>
         <meshStandardMaterial
-          color={hovered ? theme.accentSoft : theme.surfaceRaised}
+          color={hovered ? theme.surfaceRaised : label === 'C' ? theme.accentSoft : theme.surface}
           emissive={theme.accent}
           emissiveIntensity={hovered ? 0.35 : 0.06}
-          metalness={0.68}
+          metalness={0.18}
           roughness={0.28}
         />
-      </mesh>
-      <HardwareLabel transform center position={[0, 0, 0.16]} distanceFactor={5.8}>
-        <span {...stylex.props(styles.keyLabel)} style={toObjectThemeStyle(theme)}>{label}</span>
-      </HardwareLabel>
+      </RoundedBox>
+      <HardwareButton position={[0, 0, 0.21]} theme={theme} label={label} disabled={disabled}
+        onHover={setHovered} onDepress={setPressed} onPress={() => onPress(label)}>{label}</HardwareButton>
     </group>
   );
 }
@@ -177,21 +164,22 @@ export function Keypad3D({ value, status, theme, onDigit, onClear, onSubmit, red
 
   return (
     <group rotation={[-0.08, 0.08, 0]}>
+      <Beading width={3.7} height={4.55} z={-0.012} palette={palette} />
       <RoundedBox ref={root} args={[3.7, 4.55, 0.42]} radius={0.2} smoothness={5} position={[0, 0, -0.24]} castShadow receiveShadow>
-        <meshStandardMaterial color={palette.housing} metalness={0.78} roughness={0.24} />
+        <meshStandardMaterial color={palette.housing} metalness={0.24} roughness={0.43} />
       </RoundedBox>
       <PanelScrew position={[-1.53, 1.95, 0.02]} palette={palette} scale={0.8} />
       <PanelScrew position={[1.53, 1.95, 0.02]} palette={palette} scale={0.8} />
       <PanelScrew position={[-1.53, -1.95, 0.02]} palette={palette} scale={0.8} />
       <PanelScrew position={[1.53, -1.95, 0.02]} palette={palette} scale={0.8} />
-      <StatusLamp position={[1.35, 1.5, 0.06]} color={accent} active={status !== 'idle'} scale={0.72} />
+      <StatusLamp palette={palette} position={[1.35, 1.5, 0.06]} color={accent} active={status !== 'idle'} scale={0.72} />
       <PanelInset position={[0, -0.25, 0.01]} size={[3.2, 3.1, 0.1]} palette={palette} />
       <PanelInset position={[0, 1.5, 0.02]} size={[2.68, 0.62, 0.12]} palette={palette} accent />
       <AccentRail position={[-1.55, -0.2, 0.12]} length={3.18} palette={palette} vertical />
       <AccentRail position={[1.55, -0.2, 0.12]} length={3.18} palette={palette} vertical />
 
-      <HardwareLabel transform center position={[0, 1.5, 0.15]} distanceFactor={5.6}>
-        <div {...stylex.props(styles.display)} style={toObjectThemeStyle(theme)}>{value.padEnd(4, '·')}</div>
+      <HardwareLabel position={[0, 1.5, 0.15]} distanceFactor={5.6}>
+        <output {...stylex.props(styles.display)} aria-label="Código digitado" style={toObjectThemeStyle(theme)}>{value || '----'}</output>
       </HardwareLabel>
 
       {keys.flatMap((row, rowIndex) => row.map((label, colIndex) => {

@@ -18,7 +18,7 @@ test('keyboard fallbacks cover Tab, Enter, Space and arrows where applicable', a
   await page.keyboard.press('Tab');
   await page.keyboard.type('1984');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('solved', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Resolvido', { exact: true }).first()).toBeVisible();
 
   await page.goto('/lab/levers/');
   const north = page.getByRole('button', { name: /Alavanca N:/ });

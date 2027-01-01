@@ -59,7 +59,7 @@ export async function discoverAdventures(adventuresDir) {
 }
 
 export function labRouteIndex(indexHtml) {
-  return indexHtml.replaceAll('./assets/', '../assets/');
+  return indexHtml.replaceAll('./assets/', '../assets/').replace('../folio/base.css', '../../folio/base.css');
 }
 
 export async function validateRelativeAssets(html, directory) {
@@ -82,8 +82,11 @@ export async function assembleBuild(root) {
   const adventures = await discoverAdventures(join(root, 'adventures'));
   // Invoke the running package-manager CLI through Node: Windows cannot spawn
   // a .cmd shim with execFileSync, and shell execution would reinterpret args.
-  const pnpm = process.env.npm_execpath ? process.execPath : 'pnpm';
-  const pnpmArgs = process.env.npm_execpath ? [process.env.npm_execpath] : [];
+  // Standalone pnpm distributions expose a native executable instead of JS.
+  const cli = process.env.npm_execpath;
+  const script = cli && /\.[cm]?js$/i.test(cli);
+  const pnpm = script ? process.execPath : cli || 'pnpm';
+  const pnpmArgs = script ? [cli] : [];
 
   await rm(dist, { recursive: true, force: true });
   await rm(build, { recursive: true, force: true });

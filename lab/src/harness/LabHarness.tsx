@@ -1,5 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
-import type { MouseEvent, ReactNode } from 'react';
+import { book, Icon } from '@are/engine/components/folio/Book';
+import { MechanismIndex } from './Overview';
+import type { ReactNode } from 'react';
 import type { AdventureSessionSnapshot } from '@are/engine/session/adventureSession';
 import { LAB_ENTRIES, type LabRouteId, labRouteHref } from '../model';
 import { labStyles } from '../styles';
@@ -34,100 +36,52 @@ export function LabHarness({
     : snapshot.mechanismResults[entry.id] === 'solved').length;
   const totalCount = LAB_ENTRIES.length;
 
-  const navigate = (event: MouseEvent<HTMLAnchorElement>, route: LabRouteId) => {
-    event.preventDefault();
-    onNavigate(route, event.currentTarget.href);
-  };
+  const overview = currentRoute === 'overview';
+  const theme = themeName === 'cyan' ? 'Verde' : 'Âmbar';
+  const motion = reducedMotion ? 'reduzido' : 'normal';
 
-  return (
-    <main {...stylex.props(labStyles.page)}>
+  return <main {...stylex.props(book.desk, reducedMotion && book.still)}>
+    <div {...stylex.props(labStyles.shell, overview && labStyles.index)}>
       <header {...stylex.props(labStyles.topbar)}>
-        <a
-          {...stylex.props(labStyles.brand)}
-          href={labRouteHref('overview', window.location.pathname)}
-          onClick={(event) => navigate(event, 'overview')}
-        >
-          <span {...stylex.props(labStyles.brandMark)} aria-hidden="true">A</span>
-          <span {...stylex.props(labStyles.brandText)}><strong>ARE LAB</strong><small {...stylex.props(labStyles.brandTextMeta)}>Field hardware registry</small></span>
+        <a {...stylex.props(book.bare, labStyles.brand)} aria-label={overview ? 'Galeria de aventuras' : 'Visão geral'}
+          href={overview ? '../' : labRouteHref('overview', window.location.pathname)}
+          onClick={event => {
+            if (overview || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onNavigate('overview', event.currentTarget.href);
+          }}>
+          <Icon name="book" size={26} />{overview ? 'ARE Lab' : 'Índice'}
         </a>
         <div {...stylex.props(labStyles.toolbar)}>
-          <button {...stylex.props(labStyles.toolButton)} type="button" onClick={onToggleTheme}>
-            Tema {themeName === 'cyan' ? 'Cyan' : 'Amber'}
+          <button {...stylex.props(book.bare, labStyles.tool)} type="button" title={'Tema ' + theme} aria-label={'Tema ' + theme} onClick={onToggleTheme}>
+            <Icon name="palette" /><span {...stylex.props(labStyles.toolText)}>Tema {theme}</span>
           </button>
-          <button {...stylex.props(labStyles.toolButton)} type="button" aria-pressed={reducedMotion} onClick={onToggleReducedMotion}>
-            Movimento {reducedMotion ? 'reduzido' : 'normal'}
+          <button {...stylex.props(book.bare, labStyles.tool, reducedMotion && book.lit)} type="button" title={'Movimento ' + motion} aria-label={'Movimento ' + motion} aria-pressed={reducedMotion} onClick={onToggleReducedMotion}>
+            <Icon name="motion" /><span {...stylex.props(labStyles.toolText)}>Movimento {motion}</span>
           </button>
-          <button {...stylex.props(labStyles.resetButton)} type="button" onClick={onReset}>Resetar sessão</button>
+          <button {...stylex.props(book.bare, labStyles.tool)} type="button" title="Resetar sessão" aria-label="Resetar sessão" onClick={onReset}>
+            <Icon name="reset" /><span {...stylex.props(labStyles.toolText)}>Resetar sessão</span>
+          </button>
         </div>
       </header>
-
-      <div {...stylex.props(labStyles.layout)}>
-        <nav {...stylex.props(labStyles.navigation)} aria-label="Mecanismos do Lab">
-          <div {...stylex.props(labStyles.navigationHeader)}>
-            <p {...stylex.props(labStyles.navigationTitle)}>Índice do Lab</p>
-            <span {...stylex.props(labStyles.navigationCount)}>{LAB_ENTRIES.length} rotas</span>
-          </div>
-          <a
-            {...stylex.props(labStyles.navLink, currentRoute === 'overview' ? labStyles.navLinkActive : undefined)}
-            href={labRouteHref('overview', window.location.pathname)}
-            onClick={(event) => navigate(event, 'overview')}
-          >
-            <span>Visão geral</span>
-            <small {...stylex.props(labStyles.navLinkStatus, snapshot.completed ? labStyles.navLinkStatusSolved : undefined)}>{snapshot.completed ? 'complete' : 'session'}</small>
-          </a>
-          {LAB_ENTRIES.map((entry) => {
-            const status = entry.id === 'feedback'
-              ? snapshot.completed ? 'solved' : 'pending'
-              : snapshot.mechanismResults[entry.id] ?? 'pending';
-            return (
-              <a
-                key={entry.id}
-                {...stylex.props(labStyles.navLink, currentRoute === entry.id ? labStyles.navLinkActive : undefined)}
-                href={labRouteHref(entry.id, window.location.pathname)}
-                onClick={(event) => navigate(event, entry.id)}
-              >
-                <span>{entry.title}</span>
-                <small
-                  {...stylex.props(labStyles.navLinkStatus, status === 'solved' ? labStyles.navLinkStatusSolved : undefined)}
-                  data-status={status}
-                >{status}</small>
-              </a>
-            );
-          })}
-        </nav>
-
+      <div {...stylex.props(!overview && labStyles.layout)}>
         <div {...stylex.props(labStyles.content)}>{children}</div>
-
-        <aside {...stylex.props(labStyles.monitor)} aria-label="Telemetria da sessão">
-          <div {...stylex.props(labStyles.monitorHeader)}>
-            <div {...stylex.props(labStyles.monitorIdentity)}>
-              <p {...stylex.props(labStyles.sectionLabel)}>Session monitor</p>
-              <strong {...stylex.props(labStyles.monitorIdentityValue)}>{snapshot.adventureId}</strong>
-            </div>
-            <span role="img" {...stylex.props(labStyles.monitorLight, snapshot.completed ? labStyles.monitorLightActive : undefined)} aria-label={snapshot.completed ? 'Sessão concluída' : 'Sessão em andamento'} />
-          </div>
-          <dl {...stylex.props(labStyles.monitorStats)}>
-            <div {...stylex.props(labStyles.monitorStat)}><dt {...stylex.props(labStyles.monitorStatLabel)}>Resolvidos</dt><dd {...stylex.props(labStyles.monitorStatValue)}>{solvedCount}/{totalCount}</dd></div>
-            <div {...stylex.props(labStyles.monitorStat)}><dt {...stylex.props(labStyles.monitorStatLabel)}>Artefatos</dt><dd {...stylex.props(labStyles.monitorStatValue)}>{snapshot.inventory.length}</dd></div>
-            <div {...stylex.props(labStyles.monitorStat)}><dt {...stylex.props(labStyles.monitorStatLabel)}>Revisão</dt><dd {...stylex.props(labStyles.monitorStatValue)}>{snapshot.revision}</dd></div>
-          </dl>
-          <div {...stylex.props(labStyles.monitorProgress)}>
-            <div {...stylex.props(labStyles.monitorProgressHeader)}>
-              <span>Progresso operacional</span>
-              <strong>{Math.round((solvedCount / Math.max(1, totalCount)) * 100)}%</strong>
-            </div>
-            <progress
-              {...stylex.props(labStyles.monitorProgressBar)}
-              value={solvedCount}
-              max={Math.max(1, totalCount)}
-              aria-label="Progresso da sessão"
-            />
-          </div>
-          <div {...stylex.props(labStyles.eventLog)} aria-live="polite">
-            {eventLog.length === 0 ? <span>Aguardando entrada.</span> : eventLog.map((event) => <span key={event}>{event}</span>)}
-          </div>
-        </aside>
+        {!overview && <MechanismIndex currentRoute={currentRoute} snapshot={snapshot} onNavigate={onNavigate} />}
       </div>
-    </main>
-  );
+      <aside {...stylex.props(labStyles.monitor)} aria-label="Telemetria da sessão">
+        <div {...stylex.props(book.line)}>
+          <div {...stylex.props(labStyles.monitorStats)}>
+            <strong>{solvedCount}/{totalCount} resolvidos</strong>
+            <progress {...stylex.props(labStyles.progress)} value={solvedCount} max={totalCount} aria-label="Progresso da sessão" />
+            <span>{snapshot.inventory.length} evidências</span>
+          </div>
+          <a {...stylex.props(book.bare)} href={overview ? '../' : '../../'}>Galeria de aventuras</a>
+        </div>
+        <details>
+          <summary {...stylex.props(book.bare)}>Histórico da sessão ({snapshot.revision})</summary>
+          <div {...stylex.props(labStyles.log)}>{eventLog.length === 0 ? 'Aguardando entrada.' : eventLog.map(event => <span key={event}>{event}</span>)}</div>
+        </details>
+      </aside>
+    </div>
+  </main>;
 }

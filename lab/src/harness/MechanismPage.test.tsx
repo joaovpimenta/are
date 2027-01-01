@@ -31,6 +31,7 @@ describe('MechanismPage', () => {
     expect(screen.queryByText(entry.hints[1])).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Revelar solução' }));
     expect(screen.getByText(entry.solution)).toBeVisible();
+    fireEvent.click(screen.getByText('Ficha do mecanismo'));
     expect(screen.getByText(/Acessibilidade:/)).toBeVisible();
   });
 });

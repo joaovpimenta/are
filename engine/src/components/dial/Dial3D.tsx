@@ -18,20 +18,21 @@ import { capturePointer, releasePointer } from '../../input/pointerCapture';
 import { dialRotation, dialValueFromClockPoint, stepDialValue } from '../../mechanisms/dial';
 import type { AreTheme } from '../../theme';
 import { toObjectThemeStyle, toThreeTheme } from '../../theme';
+import { HardwareButton } from '../hardware/HardwareButton';
 import { HardwareLabel } from '../hardware/HardwareLabel';
-import { AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
+import { Beading, AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
 
 const styles = stylex.create({
   readout: {
-    minWidth: 58,
+    width: 78, height: 78, display: 'grid', placeItems: 'center',
     padding: '7px 10px',
     borderRadius: 999,
     textAlign: 'center',
     color: 'var(--object-text)',
     backgroundColor: 'color-mix(in srgb, var(--object-surface) 90%, black)',
-    border: '1px solid color-mix(in srgb, var(--object-accent) 22%, transparent)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 13,
+    borderWidth: 1, borderStyle: 'solid', borderColor: 'color-mix(in srgb, var(--object-accent) 22%, transparent)',
+    fontFamily: 'Alegreya, Georgia, serif',
+    fontSize: 32,
     fontWeight: 800,
     userSelect: 'none',
     pointerEvents: 'none',
@@ -127,21 +128,22 @@ export function Dial3D({
 
   return (
     <group position={[0, -0.05, 0]}>
+      <Beading width={4.65} height={4.75} z={-0.29} palette={palette} />
       <RoundedBox args={[4.65, 4.75, 0.42]} radius={0.22} smoothness={5} position={[0, 0, -0.52]} castShadow receiveShadow>
-        <meshStandardMaterial color={palette.housing} metalness={0.82} roughness={0.24} />
+        <meshStandardMaterial color={palette.housing} metalness={0.24} roughness={0.43} />
       </RoundedBox>
       <mesh position={[0, 0, -0.27]} rotation={[Math.PI / 2, 0, 0]}>
         <cylinderGeometry args={[1.92, 1.98, 0.18, 64]} />
-        <meshStandardMaterial color={palette.metalDark} metalness={0.92} roughness={0.18} />
+        <meshStandardMaterial color={palette.metalDark} metalness={0.54} roughness={0.18} />
       </mesh>
       <PanelScrew position={[-1.96, 1.98, -0.25]} palette={palette} />
       <PanelScrew position={[1.96, 1.98, -0.25]} palette={palette} />
       <PanelScrew position={[-1.96, -1.98, -0.25]} palette={palette} />
       <PanelScrew position={[1.96, -1.98, -0.25]} palette={palette} />
-      <StatusLamp position={[1.72, -1.65, -0.24]} color={solved ? palette.success : palette.warning} active={solved} />
+      <StatusLamp palette={palette} position={[1.72, 1.65, -0.24]} color={solved ? palette.success : palette.warning} active={solved} />
       <PanelInset position={[0, 0, -0.12]} size={[4.02, 4.02, 0.12]} palette={palette} />
-      <AccentRail position={[-1.62, 2.03, 0.06]} length={3.25} palette={palette} />
-      <AccentRail position={[-1.62, -2.03, 0.06]} length={3.25} palette={palette} />
+      <AccentRail position={[0, 2.03, 0.06]} length={3.25} palette={palette} />
+      <AccentRail position={[0, -2.03, 0.06]} length={3.25} palette={palette} />
       <mesh position={[0, 0, -0.03]}>
         <torusGeometry args={[1.92, 0.045, 16, 64]} />
         <meshStandardMaterial color={palette.accent} emissive={palette.accent} emissiveIntensity={0.32} metalness={0.72} roughness={0.24} />
@@ -216,12 +218,22 @@ export function Dial3D({
             <cylinderGeometry args={[1.42, 1.62, 0.72, 64]} />
             <meshStandardMaterial
               color={hovered ? palette.housingRaised : palette.metal}
-              metalness={0.88}
+              metalness={0.52}
               roughness={0.18}
               emissive={solved ? palette.success : palette.accent}
               emissiveIntensity={solved ? 0.16 : hovered ? 0.08 : 0.02}
             />
           </mesh>
+          <mesh position={[0, 0, 0.39]}>
+            <torusGeometry args={[1.12, 0.028, 8, 64]} />
+            <meshStandardMaterial color={palette.metalLight} metalness={0.44} />
+          </mesh>
+          {Array.from({ length: range * 5 }, (_, i) => {
+            const angle = i * Math.PI * 2 / (range * 5);
+            return i % 5 ? <mesh key={i} position={[Math.sin(angle) * 1.34, Math.cos(angle) * 1.34, 0.37]} rotation={[0, 0, -angle]}>
+              <boxGeometry args={[0.018, 0.09, 0.02]} /><meshBasicMaterial color={palette.metalDark} />
+            </mesh> : null;
+          })}
           {Array.from({ length: range }, (_, index) => {
             const angle = index * ((Math.PI * 2) / range);
             return (
@@ -239,10 +251,13 @@ export function Dial3D({
         <meshStandardMaterial color={solved ? palette.success : palette.accent} emissive={solved ? palette.success : palette.accent} emissiveIntensity={0.5} />
       </mesh>
 
-      <HardwareLabel transform center position={[0, -2.25, 0.2]} distanceFactor={6}>
-        <div {...stylex.props(styles.readout)} style={toObjectThemeStyle(theme)}>{String(value).padStart(2, '0')}</div>
+      <HardwareLabel position={[0, 0, 0.49]} distanceFactor={6}>
+        <output aria-label="Valor do disco" {...stylex.props(styles.readout)} style={toObjectThemeStyle(theme)}>{String(value).padStart(2, '0')}</output>
       </HardwareLabel>
 
+      {[-1, 1].map(direction => <HardwareButton key={direction} trim position={[direction * 1.7, -1.65, 0.14]}
+        theme={theme} disabled={disabled} label={direction < 0 ? 'Diminuir dial' : 'Aumentar dial'}
+        onPress={() => step(direction)}>{direction < 0 ? '−' : '+'}</HardwareButton>)}
       <pointLight position={[0, 1.2, 1.4]} color={solved ? palette.success : palette.accent} intensity={solved ? 1.1 : 0.45} distance={4.5} />
     </group>
   );

@@ -1,3 +1,5 @@
+import { InstrumentBoundary, supportsWebGL } from '../hardware/Instrument';
+import { book } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, PointerEvent } from 'react';
@@ -23,103 +25,77 @@ type LockStatus = LockVisualStatus;
 const focusRing = {
   outlineWidth: 3,
   outlineStyle: 'solid',
-  outlineColor: 'color-mix(in srgb, var(--object-accent) 62%, transparent)',
+  outlineColor: 'var(--print-wine)',
   outlineOffset: 3,
 } as const;
 
 const styles = stylex.create({
-  shell: {
-    width: '100%', display: 'grid', gap: 14,
-    padding: { default: 18, '@media (max-width: 560px)': 14 },
-    borderRadius: 22, borderWidth: 1, borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 26%, transparent)',
-    backgroundColor: 'color-mix(in srgb, var(--object-surface) 94%, transparent)',
-    boxShadow: '0 18px 50px rgba(0,0,0,.28)',
-  },
-  header: { display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' },
-  title: { margin: 0, color: 'var(--object-text)', fontSize: 16, fontWeight: 900 },
-  status: { color: 'var(--object-muted)', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1 },
+  shell: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 8, color: 'var(--object-text)', minWidth: 0 },
   inputGroup: { display: 'grid', gap: 7 },
-  label: { color: 'var(--object-muted)', fontSize: 12, fontWeight: 800 },
+  label: { color: 'var(--print-ink)', fontSize: 12, fontWeight: 800 },
   input: {
-    width: '100%', minHeight: 48, paddingInline: 13, borderRadius: 12, borderWidth: 1, borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 25%, transparent)',
-    backgroundColor: 'var(--object-surface-raised)', color: 'var(--object-text)', fontSize: 16, fontWeight: 800,
+    width: '100%', minHeight: 48, paddingInline: 13, borderRadius: 5, borderWidth: 1, borderStyle: 'solid',
+    borderColor: 'var(--print-rule)',
+    backgroundColor: 'var(--print-light)', color: 'var(--print-ink)', fontSize: 16, fontWeight: 800,
     ':focus-visible': focusRing,
   },
-  inputCode: { textAlign: 'center', letterSpacing: 8, fontFamily: 'ui-monospace, monospace', fontSize: 22 },
-  grid: { display: 'grid', gap: 8 },
+  inputCode: { textAlign: 'center', letterSpacing: 8, fontSize: 22 },
+  grid: { display: 'grid', gap: 6 },
   grid3: { gridTemplateColumns: 'repeat(3, minmax(52px, 1fr))' },
   grid4: { gridTemplateColumns: 'repeat(4, minmax(44px, 1fr))' },
-  grid5: { gridTemplateColumns: 'repeat(5, minmax(38px, 1fr))' },
+  grid5: { gridTemplateColumns: 'repeat(5, minmax(44px, 1fr))' },
+  colors: { gridTemplateColumns: 'repeat(auto-fit, minmax(min(94px, 100%), 1fr))' },
   gridAuto: { gridTemplateColumns: 'repeat(auto-fit, minmax(64px, 1fr))' },
   patternGrid: { touchAction: 'none', userSelect: 'none' },
   cell: {
-    minHeight: 52, borderRadius: 12, borderWidth: 1, borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 22%, transparent)',
-    backgroundColor: 'var(--object-surface-raised)', color: 'var(--object-text)', cursor: 'pointer',
+    paddingInline: 2, fontSize: 16, minHeight: 48, borderRadius: 5, borderWidth: 1, borderStyle: 'solid',
+    borderColor: 'var(--print-rule)',
+    backgroundColor: 'var(--print-light)', color: 'var(--print-ink)', cursor: 'pointer',
     fontWeight: 900, touchAction: 'manipulation',
     ':hover': { borderColor: 'var(--object-accent)' }, ':focus-visible': focusRing,
     ':disabled': { cursor: 'default', opacity: 0.72 },
   },
   point: { width: 58, minHeight: 58, justifySelf: 'center', borderRadius: '50%' },
   active: {
-    borderColor: 'var(--object-accent)', color: 'var(--object-accent)', backgroundColor: 'var(--object-accent-soft)',
-    boxShadow: '0 0 22px color-mix(in srgb, var(--object-accent) 18%, transparent)',
+    borderColor: 'var(--object-accent)', color: 'var(--object-accent)', backgroundColor: 'var(--object-surface)',
+    boxShadow: 'inset 0 0 0 2px var(--object-metal)',
   },
   colorCell: { minHeight: 66, color: '#fff', textShadow: '0 1px 4px rgba(0,0,0,.85)' },
   red: { backgroundColor: '#c63c4a' }, blue: { backgroundColor: '#285ea8' },
-  green: { backgroundColor: '#267454' }, yellow: { backgroundColor: '#b88614' },
-  purple: { backgroundColor: '#7447a5' }, orange: { backgroundColor: '#c05d22' },
+  green: { backgroundColor: '#267454' }, yellow: { backgroundColor: '#f2cb59', color: 'var(--print-ink)', textShadow: 'none' },
+  purple: { backgroundColor: '#7447a5' }, orange: { backgroundColor: '#a84914' },
   pink: { backgroundColor: '#a84878' }, cyan: { backgroundColor: '#147889' },
   white: { backgroundColor: '#dadfe6', color: '#111821', textShadow: 'none' }, black: { backgroundColor: '#111318' },
   pianoKey: { minHeight: 112, alignContent: 'end', paddingBottom: 13 },
   sequence: {
     minHeight: 42, display: 'flex', alignItems: 'center', gap: 6, padding: 8, borderRadius: 10,
-    color: 'var(--object-muted)', backgroundColor: 'color-mix(in srgb, var(--object-surface-raised) 72%, transparent)',
+    color: 'var(--print-ink)', backgroundColor: 'var(--print-light)',
     overflowX: 'auto',
   },
   sequenceItem: {
     display: 'grid', placeItems: 'center', minWidth: 30, minHeight: 30, paddingInline: 7, borderRadius: 8,
-    color: 'var(--object-accent)', backgroundColor: 'var(--object-accent-soft)', fontSize: 12, fontWeight: 900,
+    color: 'var(--object-accent)', backgroundColor: 'var(--object-surface)', fontSize: 12, fontWeight: 900,
   },
   map: {
-    position: 'relative', minHeight: 230, borderRadius: 18, borderWidth: 1, borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)', color: 'var(--object-muted)',
-    backgroundColor: 'var(--object-surface-raised)',
-    backgroundImage: 'linear-gradient(color-mix(in srgb, var(--object-accent) 13%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--object-accent) 13%, transparent) 1px, transparent 1px), radial-gradient(circle at center, var(--object-accent-soft), transparent 48%)',
+    position: 'relative', minHeight: 230, paddingBottom: 148, fontWeight: 700, borderRadius: 5, borderWidth: 1, borderStyle: 'solid',
+    borderColor: 'var(--print-rule)', color: 'var(--print-ink)',
+    backgroundColor: 'var(--print-light)',
+    backgroundImage: 'linear-gradient(var(--print-edge) 1px, transparent 1px), linear-gradient(90deg, var(--print-edge) 1px, transparent 1px), radial-gradient(circle at center, transparent 45px, var(--print-rule) 46px, transparent 47px)',
     backgroundSize: '32px 32px, 32px 32px, auto', cursor: 'crosshair', touchAction: 'manipulation',
     ':focus-visible': focusRing,
   },
   crosshair: {
     position: 'absolute', insetBlockStart: '50%', insetInlineStart: '50%', width: 18, height: 18,
-    borderRadius: '50%', borderWidth: 2, borderStyle: 'solid', borderColor: 'var(--object-accent)',
-    transform: 'translate(-50%, -50%)', boxShadow: '0 0 20px var(--object-accent)', pointerEvents: 'none',
+    borderRadius: '50%', borderWidth: 2, borderStyle: 'solid', borderColor: 'var(--print-wine)',
+    transform: 'translate(-50%, -50%)', boxShadow: 'inset 0 0 0 4px var(--print-light)', backgroundColor: 'var(--print-wine)', pointerEvents: 'none',
   },
-  coordinates: { margin: 0, color: 'var(--object-muted)', fontFamily: 'ui-monospace, monospace', fontSize: 12 },
+  coordinates: { margin: 0, color: 'var(--print-ink)', fontSize: 12 },
   controls: { display: 'flex', gap: 8, flexWrap: 'wrap' },
-  submit: {
-    minHeight: 44, paddingInline: 16, borderRadius: 999, borderWidth: 0,
-    backgroundColor: 'var(--object-accent)', color: 'var(--object-surface)', fontWeight: 900, cursor: 'pointer',
-    ':focus-visible': focusRing, ':disabled': { cursor: 'default', opacity: 0.55 },
-  },
-  reset: {
-    minHeight: 44, paddingInline: 16, borderRadius: 999, borderWidth: 1, borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)', backgroundColor: 'transparent',
-    color: 'var(--object-text)', fontWeight: 800, cursor: 'pointer', ':focus-visible': focusRing,
-  },
-  feedback: { margin: 0, minHeight: 20, color: 'var(--object-muted)', fontSize: 13 },
+  feedback: { margin: 0, minHeight: 24, color: 'var(--object-muted)', textAlign: 'center', fontSize: 17 },
   feedbackError: { color: 'var(--object-danger)' }, feedbackSolved: { color: 'var(--object-success)' },
-  fallback: {
-    borderWidth: 1, borderStyle: 'solid', borderColor: 'color-mix(in srgb, var(--object-accent) 18%, transparent)',
-    borderRadius: 14, backgroundColor: 'color-mix(in srgb, var(--object-surface-raised) 58%, transparent)', overflow: 'hidden',
-  },
-  fallbackSummary: {
-    minHeight: 46, display: 'flex', alignItems: 'center', paddingInline: 14, color: 'var(--object-text)',
-    cursor: 'pointer', fontSize: 13, fontWeight: 850, touchAction: 'manipulation',
-    ':focus-visible': focusRing,
-  },
-  fallbackBody: { display: 'grid', gap: 12, padding: '4px 12px 12px' },
+  fallback: { padding: 6, width: 'min(580px, 100%)', justifySelf: 'center' },
+  fallbackSummary: { minHeight: 46, padding: '10px 8px', textAlign: 'center', cursor: 'pointer', fontSize: 16, fontWeight: 750, ':focus-visible': focusRing },
+  fallbackBody: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12, padding: '4px 4px 10px' },
 });
 
 const labels: Record<LockDefinition['kind'], string> = {
@@ -191,6 +167,8 @@ function gridStyle(columns: number) {
 }
 
 export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotion = false, onSolved, onActive, onError }: LockPanelProps) {
+  const [supported] = useState(supportsWebGL);
+  const [alternative, setAlternative] = useState(false);
   const [text, setText] = useState('');
   const [secondaryText, setSecondaryText] = useState('');
   const [sequence, setSequence] = useState<string[]>([]);
@@ -297,19 +275,8 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
     if (matchesLockInput(definition, inputValue())) {
       setStatus('solved'); setMessage('Cadeado aberto. Solução confirmada.'); onSolved?.();
     } else {
-      setStatus('error'); setMessage('A combinação ainda não corresponde à solução.'); onError?.();
+      setStatus('error'); setMessage('Combinação incorreta. Limpe a entrada e tente novamente.'); onError?.();
     }
-  };
-
-  const chooseMapPoint = (event: MouseEvent<HTMLButtonElement>) => {
-    if (status === 'solved' || !definition.location) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const horizontal = (event.clientX - bounds.left) / bounds.width;
-    const vertical = (event.clientY - bounds.top) / bounds.height;
-    const latitude = definition.location.latitude + (0.5 - vertical) * 0.04;
-    const longitude = definition.location.longitude + (horizontal - 0.5) * 0.04;
-    setCoordinates(`${latitude.toFixed(5)},${longitude.toFixed(5)}`);
-    markActive();
   };
 
   const chooseVirtualPoint = (horizontal: number, vertical: number) => {
@@ -318,6 +285,16 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
     const longitude = definition.location.longitude + (horizontal - 0.5) * 0.04;
     setCoordinates(`${latitude.toFixed(5)},${longitude.toFixed(5)}`);
     markActive();
+  };
+
+  const chooseMapPoint = (event: MouseEvent<HTMLButtonElement>) => {
+    // Keyboard activation uses the crosshair instead of the viewport origin.
+    if (event.detail === 0) return chooseVirtualPoint(0.5, 0.5);
+    const bounds = event.currentTarget.getBoundingClientRect();
+    chooseVirtualPoint(
+      (event.clientX - bounds.left) / bounds.width,
+      (event.clientY - bounds.top) / bounds.height,
+    );
   };
 
   const tracePattern = (event: PointerEvent<HTMLDivElement>, startsTrace: boolean) => {
@@ -362,7 +339,7 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
   const sequenceGrid = options.length > 0 ? (
     <>
       <div
-        {...stylex.props(styles.grid, gridStyle(columns), definition.kind === 'pattern' ? styles.patternGrid : undefined)}
+        {...stylex.props(styles.grid, definition.kind === 'colors' ? styles.colors : gridStyle(columns), definition.kind === 'pattern' ? styles.patternGrid : undefined)}
         onPointerDown={(event) => tracePattern(event, true)}
         onPointerMove={(event) => tracePattern(event, false)}
         onPointerUp={() => setTracingPattern(false)}
@@ -385,7 +362,7 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
               )}
               type="button" key={option} aria-pressed={toggles ? selected : undefined}
               aria-label={definition.kind === 'musical' ? `Tocar ${option}` : option}
-              disabled={status === 'solved'} onClick={() => choose(option)}
+              disabled={status === 'solved'} onClick={event => { if (definition.kind !== 'pattern' || event.detail === 0) choose(option); }}
             >{option}</button>
           );
         })}
@@ -398,44 +375,14 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
     </>
   ) : null;
 
-  return (
-    <div {...stylex.props(styles.shell)} style={variables} role="group" aria-label={title ?? labels[definition.kind]}>
-      <div {...stylex.props(styles.header)}>
-        <h3 {...stylex.props(styles.title)}>{title ?? labels[definition.kind]}</h3>
-        <span {...stylex.props(styles.status)} aria-live="polite">{status}</span>
-      </div>
-
-      <LockObject3D
-        definition={definition}
-        theme={theme}
-        status={status}
-        text={text}
-        secondaryText={secondaryText}
-        sequence={sequence}
-        coordinates={coordinates}
-        options={options}
-        columns={columns}
-        reducedMotion={reducedMotion}
-        onChoose={choose}
-        onTextChange={(value) => { markActive(); setText(value); }}
-        onSecondaryTextChange={(value) => { markActive(); setSecondaryText(value); }}
-        onSubmit={submit}
-        onClear={clear}
-        onVirtualPoint={chooseVirtualPoint}
-        onReadDeviceLocation={readDeviceLocation}
-        onSelectTestLocation={selectTestLocation}
-      />
-
-      <details {...stylex.props(styles.fallback)}>
-        <summary {...stylex.props(styles.fallbackSummary)}>Controles alternativos acessíveis</summary>
-        <div {...stylex.props(styles.fallbackBody)}>
-
+  const controls = (
+    <div {...stylex.props(styles.fallbackBody)}>
       {definition.kind === 'numeric' ? (
         <>
           <label {...stylex.props(styles.inputGroup)}>
             <span {...stylex.props(styles.label)}>Código numérico</span>
             <input
-              {...stylex.props(styles.input, styles.inputCode)} value={text} inputMode="numeric" pattern="[0-9]*"
+              {...stylex.props(styles.input, styles.inputCode)} disabled={status === 'solved'} value={text} inputMode="numeric" pattern="[0-9]*"
               autoComplete="off" aria-label="Código numérico"
               onChange={(event) => { markActive(); setText(event.currentTarget.value.replace(/\D/g, '')); }}
               onKeyDown={(event) => { if (event.key === 'Enter') submit(); }}
@@ -453,7 +400,7 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
       {definition.kind === 'password' ? (
         <label {...stylex.props(styles.inputGroup)}>
           <span {...stylex.props(styles.label)}>Senha</span>
-          <input {...stylex.props(styles.input)} value={text} autoCapitalize="none" autoCorrect="off" onChange={(event) => { markActive(); setText(event.currentTarget.value); }} onKeyDown={(event) => { if (event.key === 'Enter') submit(); }} />
+          <input {...stylex.props(styles.input)} disabled={status === 'solved'} value={text} autoCapitalize="none" autoCorrect="off" onChange={(event) => { markActive(); setText(event.currentTarget.value); }} onKeyDown={(event) => { if (event.key === 'Enter') submit(); }} />
         </label>
       ) : null}
 
@@ -461,11 +408,11 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
         <>
           <label {...stylex.props(styles.inputGroup)}>
             <span {...stylex.props(styles.label)}>Identificador</span>
-            <input {...stylex.props(styles.input)} value={text} autoCapitalize="none" autoCorrect="off" autoComplete="username" onChange={(event) => { markActive(); setText(event.currentTarget.value); }} />
+            <input {...stylex.props(styles.input)} disabled={status === 'solved'} value={text} autoCapitalize="none" autoCorrect="off" autoComplete="username" onChange={(event) => { markActive(); setText(event.currentTarget.value); }} />
           </label>
           <label {...stylex.props(styles.inputGroup)}>
             <span {...stylex.props(styles.label)}>Senha</span>
-            <input {...stylex.props(styles.input)} type="password" value={secondaryText} autoComplete="current-password" onChange={(event) => { markActive(); setSecondaryText(event.currentTarget.value); }} onKeyDown={(event) => { if (event.key === 'Enter') submit(); }} />
+            <input {...stylex.props(styles.input)} disabled={status === 'solved'} type="password" value={secondaryText} autoComplete="current-password" onChange={(event) => { markActive(); setSecondaryText(event.currentTarget.value); }} onKeyDown={(event) => { if (event.key === 'Enter') submit(); }} />
           </label>
         </>
       ) : null}
@@ -479,26 +426,59 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
             Toque no mapa para registrar as coordenadas
           </button>
           <p {...stylex.props(styles.coordinates)}>{coordinates || 'Nenhuma coordenada selecionada.'}</p>
-          {definition.allowLocationSimulation ? <button {...stylex.props(styles.reset)} type="button" disabled={status === 'solved'} onClick={selectTestLocation}>Selecionar alvo de teste</button> : null}
+          {definition.allowLocationSimulation ? <button {...stylex.props(book.plate, book.wine)} type="button" disabled={status === 'solved'} onClick={selectTestLocation}>Selecionar alvo de teste</button> : null}
         </>
       ) : null}
 
       {definition.kind === 'real-geolocation' ? (
         <>
           <div {...stylex.props(styles.controls)}>
-            <button {...stylex.props(styles.submit)} type="button" disabled={status === 'solved'} onClick={readDeviceLocation}>Usar localização do dispositivo</button>
-            {definition.allowLocationSimulation ? <button {...stylex.props(styles.reset)} type="button" disabled={status === 'solved'} onClick={selectTestLocation}>Simular posição de teste</button> : null}
+            <button {...stylex.props(book.plate)} type="button" disabled={status === 'solved'} onClick={readDeviceLocation}>Usar localização do dispositivo</button>
+            {definition.allowLocationSimulation ? <button {...stylex.props(book.plate, book.wine)} type="button" disabled={status === 'solved'} onClick={selectTestLocation}>Simular posição de teste</button> : null}
           </div>
           <p {...stylex.props(styles.coordinates)}>{coordinates || 'GPS ainda não consultado.'}</p>
         </>
       ) : null}
 
       <div {...stylex.props(styles.controls)}>
-        <button {...stylex.props(styles.submit)} type="button" onClick={submit} disabled={status === 'solved'}>Validar</button>
-        <button {...stylex.props(styles.reset)} type="button" onClick={clear}>Limpar</button>
+        <button {...stylex.props(book.plate)} type="button" onClick={submit} disabled={status === 'solved'}>Validar</button>
+        <button {...stylex.props(book.plate, book.wine)} type="button" onClick={clear}>Limpar</button>
       </div>
-        </div>
-      </details>
+    </div>
+  );
+  const fallback = <section {...stylex.props(book.paper, styles.fallback)} data-three-lock={definition.kind}>
+    <p>WebGL indisponível. Use estes controles para abrir o cadeado.</p>
+    {controls}
+  </section>;
+
+  return (
+    <div {...stylex.props(styles.shell)} style={variables} data-lock-state={status} role="group" aria-label={title ?? labels[definition.kind]}>
+      {supported ? <InstrumentBoundary fallback={fallback}>
+        {!alternative && <LockObject3D
+          definition={definition}
+          theme={theme}
+          status={status}
+          text={text}
+          secondaryText={secondaryText}
+          sequence={sequence}
+          coordinates={coordinates}
+          options={options}
+          columns={columns}
+          reducedMotion={reducedMotion}
+          onChoose={choose}
+          onTextChange={(value) => { markActive(); setText(value); }}
+          onSecondaryTextChange={(value) => { markActive(); setSecondaryText(value); }}
+          onSubmit={submit}
+          onClear={clear}
+          onVirtualPoint={chooseVirtualPoint}
+          onReadDeviceLocation={readDeviceLocation}
+          onSelectTestLocation={selectTestLocation}
+        />}
+        <details {...stylex.props(styles.fallback)} open={alternative} onToggle={event => setAlternative(event.currentTarget.open)}>
+          <summary {...stylex.props(styles.fallbackSummary)}>{alternative ? 'Voltar ao objeto' : 'Controles alternativos acessíveis'}</summary>
+          <div {...stylex.props(book.paper)}>{controls}</div>
+        </details>
+      </InstrumentBoundary> : fallback}
       <p {...stylex.props(styles.feedback, status === 'error' ? styles.feedbackError : undefined, status === 'solved' ? styles.feedbackSolved : undefined)} role="status">{message}</p>
     </div>
   );

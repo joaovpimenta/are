@@ -40,7 +40,8 @@ test('Lock archive separates and operates all 14 examples', async ({ page }) => 
   await expect(finalSection.locator('canvas')).toHaveCount(1);
 
   await page.locator('#lock-numeric').scrollIntoViewIfNeeded();
-  await page.locator('#lock-numeric summary').click();
+  await page.locator('#lock-numeric').getByText('Controles alternativos acessíveis', { exact: true }).click();
+  await expect(numericCanvas).toHaveCount(0);
   await page.getByLabel('Código numérico').fill('1234');
   await page.locator('#lock-numeric').getByRole('button', { name: 'Validar' }).click();
   await expect(page.locator('#lock-numeric').getByText('Cadeado aberto. Solução confirmada.')).toBeVisible();
@@ -52,13 +53,14 @@ test('Lab input updates the shared session status', async ({ page }) => {
   await page.keyboard.type('1984');
   await page.keyboard.press('Enter');
 
-  await expect(page.getByText('solved', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Resolvido', { exact: true }).first()).toBeVisible();
   await page.getByRole('link', { name: /Visão geral/ }).click();
-  await expect(page.getByRole('link', { name: /Keypad/ }).first().getByText('solved')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Keypad/ }).first()).toHaveAttribute('data-status', 'solved');
 });
 
 test('3D mechanisms retain complete mobile fallback controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.addInitScript(() => Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null }));
   await page.goto('/lab/tuner/');
 
   const decrease = page.getByRole('button', { name: 'Diminuir frequência' });
@@ -66,7 +68,7 @@ test('3D mechanisms retain complete mobile fallback controls', async ({ page }) 
   const slider = page.getByRole('slider', { name: 'Frequência' });
   await expect(page.getByRole('heading', { name: 'Signal tuner' })).toBeVisible();
   await slider.fill('73');
-  await expect(page.getByText('solved', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Resolvido', { exact: true }).first()).toBeVisible();
   await expect(decrease).toBeDisabled();
   await expect(increase).toBeDisabled();
 

@@ -18,7 +18,7 @@ test('Keypad: initial, invalid, repeated input, resolution, disabled and reset',
   await page.goto('/lab/keypad/');
   const key = (label: string) => page.getByRole('button', { name: label, exact: true });
   await expect(mechanismStatus(page, 'idle')).toBeVisible();
-  await expect(page.getByText('entrada=----')).toBeVisible();
+  await expect(page.getByLabel('Código digitado')).toHaveText('----');
 
   for (const digit of ['0', '0', '0', '0']) await tap(page, key(digit));
   await tap(page, key('OK'));
@@ -27,7 +27,7 @@ test('Keypad: initial, invalid, repeated input, resolution, disabled and reset',
 
   await tap(page, key('1'));
   await tap(page, key('1'));
-  await expect(page.getByText('entrada=11')).toBeVisible();
+  await expect(page.getByLabel('Código digitado')).toHaveText('11');
   await tap(page, key('C'));
   for (const digit of ['1', '9', '8', '4']) await tap(page, key(digit));
   await tap(page, key('OK'));
@@ -37,7 +37,7 @@ test('Keypad: initial, invalid, repeated input, resolution, disabled and reset',
   await resetSession(page);
   await expect(mechanismStatus(page, 'idle')).toBeVisible();
   await expect(key('1')).toBeEnabled();
-  await expect(page.getByText('entrada=----')).toBeVisible();
+  await expect(page.getByLabel('Código digitado')).toHaveText('----');
 });
 
 test('Dial: initial, invalid step, full solution, disabled and reset', async ({ page }) => {
@@ -122,7 +122,7 @@ test('Cipher Rotor: invalid step, complete solution, disabled, navigation return
   for (let step = 0; step < 6; step += 1) await tap(page, plus(1));
   for (let step = 0; step < 3; step += 1) await tap(page, plus(2));
   await tap(page, plus(3));
-  await expect(page.getByText('rotors=731')).toBeVisible();
+  await expect(page.locator('article output')).toHaveText(['7', '3', '1']);
   await expect(mechanismStatus(page, 'solved')).toBeVisible();
   for (const index of [1, 2, 3]) {
     await expect(plus(index)).toBeDisabled();
@@ -133,7 +133,7 @@ test('Cipher Rotor: invalid step, complete solution, disabled, navigation return
   await expect(page.getByRole('heading', { name: 'Dial' })).toBeVisible();
   await page.getByRole('link', { name: /Cipher rotor/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Cipher rotor' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Cipher rotor/ }).first().getByText('solved')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Cipher rotor/ }).first()).toHaveAttribute('data-status', 'solved');
 
   await resetSession(page);
   await expect(rotor(1)).toHaveText('0');

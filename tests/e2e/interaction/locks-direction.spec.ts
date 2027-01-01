@@ -111,5 +111,38 @@ test('Compass lock keeps the activation button reachable through its labels', as
   await expectProjected(stage.getByText('N', { exact: true }), stage.getByText('E', { exact: true }));
   const { x, y } = await buttonCenter(activate);
   await press(page, x, y);
-  await expect(stage.getByText('PERMISSÃO NEGADA · USE O CONTROLE ALTERNATIVO')).toBeVisible();
+  const message = stage.getByText('PERMISSÃO NEGADA · TOQUE NOS RUMOS');
+  await expect(message).toBeVisible();
+  const south = await stage.getByText('S', { exact: true }).boundingBox();
+  const notice = await message.boundingBox();
+  const clear = await stage.getByText('LIMPAR', { exact: true }).boundingBox();
+  expect(south!.y + south!.height).toBeLessThanOrEqual(notice!.y);
+  expect(notice!.y + notice!.height).toBeLessThanOrEqual(clear!.y);
+  for (const direction of ['N', 'NE', 'E', 'SE']) {
+    const point = stage.getByRole('button', { name: direction, exact: true });
+    if (process.env.ARE_HAS_TOUCH === '1') await point.tap();
+    else await point.click();
+  }
+  await expect(page.locator('#lock-compass [data-lock-state]')).toHaveAttribute('data-lock-state', 'solved');
+});
+
+test('Direction stays reachable with the complete archive and its index on a short screen', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 728, height: 696 });
+  await page.goto('/lab/locks/');
+  await expect(page.locator('[data-three-lock]')).toHaveCount(14);
+  const section = page.locator('#lock-direction');
+  await section.evaluate(element => element.scrollIntoView({ block: 'center' }));
+  const stage = section.locator('[data-three-lock]');
+  const up = stage.getByText('↑', { exact: true });
+  const right = stage.getByText('→', { exact: true });
+  await expectProjected(up, right);
+  const first = await buttonCenter(up);
+  await press(page, first.x, first.y);
+  const sequence = section.locator('[aria-label="Entrada atual"] > span');
+  await expect(sequence).toHaveText(['↑']);
+  const second = await buttonCenter(right);
+  await dragBack(page, stage.locator('canvas'), browserName, second.x, second.y);
+  await expect(sequence).toHaveText(['↑']);
+  await press(page, second.x, second.y);
+  await expect(sequence).toHaveText(['↑', '→']);
 });

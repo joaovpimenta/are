@@ -1,4 +1,4 @@
-import { Html, Line, RoundedBox } from '@react-three/drei';
+import { Line, RoundedBox } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type { ThreeEvent } from '@react-three/fiber';
 import * as stylex from '@stylexjs/stylex';
@@ -23,8 +23,9 @@ import { getCanvasQuality } from '../../core/canvasQuality';
 import type { LockDefinition } from '../../mechanisms/locks';
 import type { AreTheme, ThreeTheme } from '../../theme';
 import { toObjectThemeStyle, toThreeTheme } from '../../theme';
+import { HardwareButton } from '../hardware/HardwareButton';
 import { HardwareLabel } from '../hardware/HardwareLabel';
-import { AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
+import { Beading, AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
 import { Keypad3D } from '../keypad/Keypad3D';
 
 export type LockVisualStatus = 'pending' | 'active' | 'solved' | 'error';
@@ -52,24 +53,11 @@ type LockObject3DProps = {
 
 const styles = stylex.create({
   canvasShell: {
-    position: 'relative',
-    width: '100%',
-    height: { default: 540, '@media (max-width: 560px)': 420 },
-    overflow: 'hidden',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 24%, transparent)',
-    backgroundColor: 'color-mix(in srgb, var(--object-surface) 96%, black)',
-    backgroundImage: [
-      'radial-gradient(circle at 50% 36%, var(--object-accent-soft), transparent 64%)',
-      'linear-gradient(var(--object-accent-soft) 1px, transparent 1px)',
-      'linear-gradient(90deg, var(--object-accent-soft) 1px, transparent 1px)',
-    ].join(','),
-    backgroundSize: 'auto, 32px 32px, 32px 32px',
-    boxShadow: 'inset 0 0 60px rgba(0,0,0,.28), 0 18px 46px rgba(0,0,0,.22)',
+    position: 'relative', width: 'min(100%, 670px)', justifySelf: 'center',
+    height: 'clamp(248px, min(78vw, 58vh), 490px)', overflow: 'hidden',
     touchAction: 'pan-y',
   },
+  portrait: { height: 'clamp(374px, min(113vw, 59vh), 530px)' },
   canvas: { touchAction: 'pan-y' },
   loading: {
     width: '100%', height: '100%', display: 'grid', placeItems: 'center', padding: 24,
@@ -79,46 +67,48 @@ const styles = stylex.create({
     minWidth: 122, padding: '7px 11px', borderRadius: 7,
     color: 'var(--object-text)', backgroundColor: 'color-mix(in srgb, var(--object-surface) 92%, black)',
     borderWidth: 1, borderStyle: 'solid', borderColor: 'color-mix(in srgb, var(--object-accent) 25%, transparent)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 10, fontWeight: 900,
-    letterSpacing: 1.2, textAlign: 'center', textTransform: 'uppercase', pointerEvents: 'none', userSelect: 'none',
+    fontFamily: 'Alegreya, Georgia, serif', fontSize: 12, fontWeight: 800,
+    letterSpacing: 0.6, textAlign: 'center', textTransform: 'uppercase', pointerEvents: 'none', userSelect: 'none',
     boxShadow: '0 0 22px color-mix(in srgb, var(--object-accent) 12%, transparent)',
   },
   plateNarrow: { minWidth: 126 },
   plateMedium: { minWidth: 218 },
-  plateWide: { minWidth: 252 },
+  plateWide: { minWidth: 252, maxWidth: 292, lineHeight: 1.1, paddingBlock: 4 },
   buttonLabel: {
     minWidth: 36, display: 'grid', placeItems: 'center', color: 'var(--object-text)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 10, fontWeight: 950,
-    lineHeight: 1, textAlign: 'center', pointerEvents: 'none', userSelect: 'none', textShadow: '0 0 10px var(--object-accent)',
+    fontFamily: 'Alegreya, Georgia, serif', fontSize: 15, fontWeight: 800,
+    lineHeight: 1, whiteSpace: 'nowrap', textAlign: 'center', pointerEvents: 'none', userSelect: 'none', textShadow: '0 1px 2px var(--print-desk)',
   },
+  target: { color: 'var(--object-accent)', textDecoration: 'underline', textUnderlineOffset: 2 },
+  darkLabel: { color: 'var(--print-ink)', textShadow: 'none' },
+  arrow: { fontSize: 25, fontFamily: 'Georgia, serif' },
   tinyLabel: {
-    color: 'var(--object-muted)', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 8, fontWeight: 900, letterSpacing: 0.5, pointerEvents: 'none', userSelect: 'none',
+    color: 'var(--object-muted)', fontFamily: 'Alegreya, Georgia, serif',
+    fontSize: 11, fontWeight: 900, letterSpacing: 0.5, pointerEvents: 'none', userSelect: 'none',
   },
   terminal: {
-    width: 230, display: 'grid', gap: 7, padding: 10, borderRadius: 8,
+    width: 250, display: 'grid', pointerEvents: 'auto', gap: 5, padding: 8, borderRadius: 8,
     color: 'var(--object-text)', backgroundColor: 'color-mix(in srgb, var(--object-surface) 94%, black)',
     borderWidth: 1, borderStyle: 'solid', borderColor: 'color-mix(in srgb, var(--object-accent) 32%, transparent)',
     boxShadow: '0 0 24px color-mix(in srgb, var(--object-accent) 12%, transparent)',
   },
-  terminalLabel: { display: 'grid', gap: 3, color: 'var(--object-muted)', fontSize: 9, fontWeight: 850 },
+  terminalLabel: { display: 'grid', gap: 3, color: 'var(--object-muted)', fontSize: 12, lineHeight: 1, fontWeight: 800 },
   terminalInput: {
-    width: '100%', minHeight: 34, paddingInline: 8, borderRadius: 5, borderWidth: 1, borderStyle: 'solid',
+    width: '100%', minWidth: 0, minHeight: 38, paddingInline: 8, borderRadius: 5, borderWidth: 1, borderStyle: 'solid',
     borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)', backgroundColor: 'var(--object-surface-raised)',
-    color: 'var(--object-text)', fontFamily: 'ui-monospace, monospace', fontSize: 12, fontWeight: 800,
+    color: 'var(--object-text)', fontFamily: 'Alegreya, Georgia, serif', fontSize: 16, fontWeight: 800,
     ':focus-visible': { outlineWidth: 2, outlineStyle: 'solid', outlineColor: 'var(--object-accent)', outlineOffset: 2 },
   },
   readout: {
     width: 220, minHeight: 48, display: 'grid', placeItems: 'center', padding: 8, borderRadius: 6,
     color: 'var(--object-accent)', backgroundColor: 'color-mix(in srgb, var(--object-surface) 94%, black)',
     borderWidth: 1, borderStyle: 'solid', borderColor: 'color-mix(in srgb, var(--object-accent) 25%, transparent)',
-    fontFamily: 'ui-monospace, monospace', fontSize: 10, fontWeight: 850, textAlign: 'center',
+    fontFamily: 'Alegreya, Georgia, serif', fontSize: 12, fontWeight: 800, textAlign: 'center',
     pointerEvents: 'none', userSelect: 'none', overflowWrap: 'anywhere',
   },
 });
 
 const ReducedMotionContext = createContext(false);
-let cachedWebGlSupport: boolean | undefined;
 
 type CompassDeviceOrientationEvent = DeviceOrientationEvent & {
   webkitCompassHeading?: number;
@@ -130,19 +120,6 @@ type DeviceOrientationPermissionConstructor = typeof DeviceOrientationEvent & {
 };
 
 type CompassPermissionState = 'checking' | 'prompt' | 'granted' | 'denied' | 'unsupported';
-
-function supportsWebGl() {
-  if (cachedWebGlSupport !== undefined) return cachedWebGlSupport;
-  try {
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-    cachedWebGlSupport = context !== null;
-    context?.getExtension('WEBGL_lose_context')?.loseContext();
-  } catch {
-    cachedWebGlSupport = false;
-  }
-  return cachedWebGlSupport;
-}
 
 function statusColor(status: LockVisualStatus, palette: ThreeTheme) {
   if (status === 'solved') return palette.success;
@@ -162,23 +139,24 @@ function pointerSample(event: ThreeEvent<PointerEvent>): PointerSample {
 function SceneLighting({ accent }: { accent: string }) {
   return (
     <>
-      <ambientLight intensity={0.74} />
+      <ambientLight intensity={1.22} />
       <directionalLight position={[4, 7, 8]} intensity={2.25} castShadow />
       <directionalLight position={[-5, 0, 5]} intensity={0.62} />
       <pointLight position={[0, 1.6, 3]} color={accent} intensity={0.42} distance={8} />
-      <hemisphereLight color="#c7edff" groundColor="#05070b" intensity={0.34} />
+      <hemisphereLight color="#fff2cc" groundColor="#703817" intensity={0.7} />
     </>
   );
 }
 
-function ResponsiveCamera({ musical }: { musical: boolean }) {
-  const { camera, size } = useThree();
+function ResponsiveCamera({ kind }: { kind: LockDefinition['kind'] }) {
+  const { camera, size, invalidate } = useThree();
 
   useEffect(() => {
-    const compact = size.width / Math.max(1, size.height) < 1.08;
-    camera.position.z = compact ? (musical ? 11.8 : 10.4) : (musical ? 8.6 : 7.7);
+    const aspect = size.width / Math.max(1, size.height);
+    camera.position.z = kind === 'numeric' ? Math.max(7.5, 6 / aspect) : Math.max(7.7, (kind === 'musical' ? 10.7 : 9.2) / aspect);
     camera.updateProjectionMatrix();
-  }, [camera, musical, size.height, size.width]);
+    invalidate();
+  }, [camera, invalidate, kind, size.height, size.width]);
 
   return null;
 }
@@ -201,19 +179,20 @@ function DeviceHousing({ children, palette, status, width = 5.8, height = 4.5 }:
 
   return (
     <group ref={root} rotation={[-0.055, 0.055, 0]}>
+      <Beading width={width} height={height} z={-0.08} palette={palette} />
       <RoundedBox args={[width, height, 0.48]} radius={0.22} smoothness={5} position={[0, 0, -0.34]} castShadow receiveShadow>
-        <meshStandardMaterial color={palette.housing} metalness={0.82} roughness={0.24} />
+        <meshStandardMaterial color={palette.housing} metalness={0.24} roughness={0.43} />
       </RoundedBox>
       <RoundedBox args={[width - 0.48, height - 0.5, 0.14]} radius={0.14} smoothness={4} position={[0, 0, -0.05]} receiveShadow>
         <meshStandardMaterial color={palette.face} metalness={0.58} roughness={0.38} />
       </RoundedBox>
       <PanelInset position={[0, 0, -0.13]} size={[width - 0.7, height - 0.72, 0.1]} palette={palette} />
-      <AccentRail position={[-width / 2 + 0.58, height / 2 - 0.38, 0.1]} length={Math.max(1.8, width - 1.16)} palette={palette} />
+      <AccentRail position={[0, height / 2 - 0.32, 0.1]} length={Math.max(1.8, width - 1.16)} palette={palette} />
       <PanelScrew position={[-width / 2 + 0.23, height / 2 - 0.23, 0.02]} palette={palette} scale={0.7} />
       <PanelScrew position={[width / 2 - 0.23, height / 2 - 0.23, 0.02]} palette={palette} scale={0.7} />
       <PanelScrew position={[-width / 2 + 0.23, -height / 2 + 0.23, 0.02]} palette={palette} scale={0.7} />
       <PanelScrew position={[width / 2 - 0.23, -height / 2 + 0.23, 0.02]} palette={palette} scale={0.7} />
-      <StatusLamp position={[width / 2 - 0.48, height / 2 - 0.48, 0.04]} color={signal} active={status !== 'pending'} scale={0.68} />
+      <StatusLamp palette={palette} position={[width / 2 - 0.48, height / 2 - 0.48, 0.04]} color={signal} active={status !== 'pending'} scale={0.68} />
       {children}
     </group>
   );
@@ -226,7 +205,7 @@ function LabelPlate({ children, position, theme, width = 1.4 }: {
   width?: number;
 }) {
   return (
-    <HardwareLabel transform center pointerEvents="none" position={position} distanceFactor={6.6}>
+    <HardwareLabel position={position} distanceFactor={6.6}>
       <div
         {...stylex.props(styles.plate, width < 2 ? styles.plateNarrow : width < 2.75 ? styles.plateMedium : styles.plateWide)}
         style={toObjectThemeStyle(theme)}
@@ -258,10 +237,11 @@ function PhysicalButton({
   const [hovered, setHovered] = useState(false);
   const reducedMotion = useContext(ReducedMotionContext);
 
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     if (!mesh.current) return;
     const target = pressed ? -0.065 : hovered ? 0.055 : 0;
     mesh.current.position.z = reducedMotion ? target : mesh.current.position.z + (target - mesh.current.position.z) * Math.min(1, delta * 20);
+    if (Math.abs(target - mesh.current.position.z) > 0.001) invalidate();
   });
 
   const materialColor = color ?? (active ? palette.accentSoft : palette.housingRaised);
@@ -300,26 +280,27 @@ function PhysicalButton({
         onPointerCancel={() => { setPressed(false); gesture.current = null; }}
       >
         <meshStandardMaterial
-          color={hovered ? palette.metalLight : materialColor}
+          color={materialColor}
           emissive={color ?? palette.accent}
-          emissiveIntensity={active ? 0.42 : hovered ? 0.18 : 0.025}
-          metalness={0.7}
-          roughness={0.28}
+          emissiveIntensity={active ? 0.13 : hovered ? 0.09 : 0.025}
+          metalness={0.28}
+          roughness={0.32}
         />
       </RoundedBox>
-      <HardwareLabel transform center pointerEvents="none" position={[0, 0, size[2] / 2 + 0.035]} distanceFactor={labelDistance}>
-        <span {...stylex.props(styles.buttonLabel)} style={toObjectThemeStyle(theme)}>{label}</span>
+      <HardwareLabel position={[0, 0, size[2] / 2 + 0.035]} distanceFactor={labelDistance}>
+        <span {...stylex.props(styles.buttonLabel, (color === palette.label || color === COLOR_VALUES.Branco || color === COLOR_VALUES.Amarelo) && styles.darkLabel, '↑→↓←'.includes(label) && styles.arrow)} style={toObjectThemeStyle(theme)}>{label}</span>
       </HardwareLabel>
     </group>
   );
 }
 
-function ActionBar({ palette, theme, status, onSubmit, onClear }: Pick<LockObject3DProps, 'theme' | 'status' | 'onSubmit' | 'onClear'> & { palette: ThreeTheme }) {
+function ActionBar({ palette, theme, status, onSubmit, onClear, onTest }: Pick<LockObject3DProps, 'theme' | 'status' | 'onSubmit' | 'onClear'> & { palette: ThreeTheme; onTest?: () => void }) {
   const disabled = status === 'solved';
   return (
     <group position={[0, -1.72, 0.12]}>
-      <PhysicalButton label="VALIDAR" position={[-0.78, 0, 0]} palette={palette} theme={theme} onPress={onSubmit} active={!disabled} disabled={disabled} size={[1.28, 0.48, 0.2]} />
-      <PhysicalButton label="LIMPAR" position={[0.78, 0, 0]} palette={palette} theme={theme} onPress={onClear} disabled={false} size={[1.28, 0.48, 0.2]} />
+      <PhysicalButton label="VALIDAR" position={[onTest ? -1.56 : -0.78, 0, 0]} palette={palette} theme={theme} onPress={onSubmit} active={!disabled} disabled={disabled} size={[1.28, 0.48, 0.2]} />
+      <PhysicalButton label="LIMPAR" position={[onTest ? 0 : 0.78, 0, 0]} palette={palette} theme={theme} onPress={onClear} disabled={false} size={[1.28, 0.48, 0.2]} />
+      {onTest && <PhysicalButton label="TESTE" position={[1.56, 0, 0]} palette={palette} theme={theme} onPress={onTest} disabled={disabled} size={[1.28, 0.48, 0.2]} />}
     </group>
   );
 }
@@ -402,7 +383,7 @@ function PatternLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
             </mesh>
             <mesh position={[0, 0, -0.06]}>
               <cylinderGeometry args={[0.34, 0.34, 0.1, 28]} />
-              <meshStandardMaterial color={palette.housingRaised} metalness={0.88} roughness={0.25} />
+              <meshStandardMaterial color={palette.housingRaised} metalness={0.52} roughness={0.25} />
             </mesh>
           </group>
         );
@@ -487,8 +468,7 @@ function CompassLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   }, []);
 
   useEffect(() => {
-    if (status === 'solved' || solution.length === 0 || sequence.length !== solution.length) return;
-    if (!sequence.every((value, index) => value === solution[index])) return;
+    if (status !== 'active' || solution.length === 0 || sequence.length !== solution.length) return;
     const timer = window.setTimeout(onSubmit, 250);
     return () => window.clearTimeout(timer);
   }, [onSubmit, sequence, solution, status]);
@@ -512,54 +492,66 @@ function CompassLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
     }
   };
 
-  const readout = permission === 'prompt'
+  const manual = permission === 'denied' || permission === 'unsupported' || (permission === 'granted' && heading === null);
+  const readout = status === 'solved' ? 'SEQUÊNCIA CONFIRMADA' : status === 'error' ? 'LIMPE E TENTE DE NOVO' : permission === 'prompt'
     ? 'PERMISSÃO NECESSÁRIA · MAGNETÔMETRO'
     : permission === 'denied'
-      ? 'PERMISSÃO NEGADA · USE O CONTROLE ALTERNATIVO'
+      ? 'PERMISSÃO NEGADA · TOQUE NOS RUMOS'
       : permission === 'unsupported'
-        ? 'BÚSSOLA INDISPONÍVEL · USE O CONTROLE ALTERNATIVO'
+        ? 'SEM BÚSSOLA · TOQUE NOS RUMOS'
         : heading === null
-          ? 'AGUARDANDO NORTE MAGNÉTICO…'
+          ? 'AGUARDANDO SINAL · OU TOQUE NOS RUMOS'
           : `${Math.round(heading).toString().padStart(3, '0')}° · ${currentDirection} · ALVO ${nextTarget ?? 'CONCLUÍDO'}`;
 
   return (
     <DeviceHousing palette={palette} status={status}>
       <SequenceReadout sequence={sequence} theme={theme} />
-      <mesh position={[0, 0, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[1.5, 1.5, 0.18, 64]} />
-        <meshStandardMaterial color={palette.metalDark} metalness={0.86} roughness={0.23} />
-      </mesh>
-      <mesh position={[0, 0, 0.13]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[1.27, 0.035, 16, 64]} />
-        <meshStandardMaterial color={palette.metalLight} metalness={0.92} roughness={0.18} />
-      </mesh>
-      {Object.entries(directionPositions).map(([direction, position]) => (
-        <HardwareLabel key={direction} transform center pointerEvents="none" position={position} distanceFactor={6.7}>
-          <span
-            {...stylex.props(styles.buttonLabel)}
-            style={{ ...toObjectThemeStyle(theme), color: direction === nextTarget ? theme.accent : theme.text }}
-          >{direction}</span>
-        </HardwareLabel>
-      ))}
-      <group position={[0, 0, 0.3]} rotation={[0, 0, needleRotation]}>
-        <mesh position={[0, 0.43, 0]}>
-          <coneGeometry args={[0.15, 0.82, 3]} />
-          <meshStandardMaterial color={palette.danger} emissive={palette.danger} emissiveIntensity={0.42} metalness={0.48} roughness={0.3} />
+      <group position={[0, 0.21, 0]} scale={0.8}>
+        <mesh position={[0, 0, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[1.5, 1.5, 0.18, 64]} />
+          <meshStandardMaterial color={palette.housing} metalness={0.32} roughness={0.38} />
         </mesh>
-        <mesh position={[0, -0.39, 0]} rotation={[0, 0, Math.PI]}>
-          <coneGeometry args={[0.12, 0.7, 3]} />
-          <meshStandardMaterial color={palette.metalLight} metalness={0.88} roughness={0.22} />
+        <mesh position={[0, 0, 0.13]}>
+          <torusGeometry args={[1.27, 0.035, 16, 64]} />
+          <meshStandardMaterial color={palette.metalLight} metalness={0.54} roughness={0.18} />
+        </mesh>
+        {Array.from({ length: 32 }, (_, i) => <group key={i} rotation={[0, 0, i * Math.PI / 16]}>
+          <mesh position={[0, 1.36, 0.125]}>
+            <boxGeometry args={[0.022, i % 4 === 0 ? 0.14 : 0.065, 0.02]} />
+            <meshBasicMaterial color={palette.metal} />
+          </mesh>
+        </group>)}
+        {Object.entries(directionPositions).map(([direction, position]) => {
+          const mark = <span {...stylex.props(styles.buttonLabel, direction === nextTarget && styles.target)}
+            style={toObjectThemeStyle(theme)}>{direction}</span>;
+          return manual ? (
+            <HardwareButton key={direction} position={position} theme={theme} distanceFactor={7.1}
+              label={direction} disabled={sequence.length >= solution.length || status === 'solved'}
+              onPress={() => props.onChoose(direction)}>{mark}</HardwareButton>
+          ) : (
+            <HardwareLabel key={direction} position={position} distanceFactor={6.7}>{mark}</HardwareLabel>
+          );
+        })}
+        <group position={[0, 0, 0.3]} rotation={[0, 0, needleRotation]}>
+          <mesh position={[0, 0.43, 0]}>
+            <coneGeometry args={[0.15, 0.82, 3]} />
+            <meshStandardMaterial color={palette.danger} emissive={palette.danger} emissiveIntensity={0.42} metalness={0.48} roughness={0.3} />
+          </mesh>
+          <mesh position={[0, -0.39, 0]} rotation={[0, 0, Math.PI]}>
+            <coneGeometry args={[0.12, 0.7, 3]} />
+            <meshStandardMaterial color={palette.metalLight} metalness={0.52} roughness={0.22} />
+          </mesh>
+        </group>
+        <mesh position={[0, 0, 0.36]}>
+          <sphereGeometry args={[0.12, 24, 24]} />
+          <meshStandardMaterial color={palette.accent} emissive={palette.accent} emissiveIntensity={0.22} metalness={0.55} roughness={0.18} />
         </mesh>
       </group>
-      <mesh position={[0, 0, 0.36]}>
-        <sphereGeometry args={[0.12, 24, 24]} />
-        <meshStandardMaterial color={palette.accent} emissive={palette.accent} emissiveIntensity={0.22} metalness={0.9} roughness={0.18} />
-      </mesh>
-      <LabelPlate position={[0, -1.38, 0.18]} theme={theme} width={2.8}>{readout}</LabelPlate>
+      <LabelPlate position={[0, -1.2, 0.18]} theme={theme} width={2.8}>{readout}</LabelPlate>
       {permission === 'prompt' ? (
-        <PhysicalButton label="ATIVAR BÚSSOLA" position={[0, -1.78, 0.12]} palette={palette} theme={theme} onPress={() => void requestCompass()} disabled={status === 'solved'} active size={[1.8, 0.48, 0.2]} />
+        <PhysicalButton label="ATIVAR BÚSSOLA" position={[0, -1.84, 0.12]} palette={palette} theme={theme} onPress={() => void requestCompass()} disabled={status === 'solved'} active size={[2.65, 0.48, 0.2]} />
       ) : (
-        <PhysicalButton label="LIMPAR" position={[0, -1.78, 0.12]} palette={palette} theme={theme} onPress={onClear} disabled={false} size={[1.28, 0.48, 0.2]} />
+        <PhysicalButton label="LIMPAR" position={[0, -1.84, 0.12]} palette={palette} theme={theme} onPress={onClear} disabled={false} size={[1.28, 0.48, 0.2]} />
       )}
     </DeviceHousing>
   );
@@ -602,7 +594,7 @@ function PianoLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
       {options.map((option, index) => (
         <PhysicalButton
           key={option} label={option.replace('4', '')} position={[(index - 3) * 0.73, -0.02, 0.18]}
-          palette={palette} theme={theme} color="#dbe3e9" onPress={() => onChoose(option)}
+          palette={palette} theme={theme} color={palette.label} onPress={() => onChoose(option)}
           disabled={status === 'solved'} size={[0.64, 1.34, 0.2]} labelDistance={6.2}
         />
       ))}
@@ -619,11 +611,11 @@ function TerminalLock3D(props: LockObject3DProps & { palette: ThreeTheme; login?
       <RoundedBox args={[4.25, login ? 2.15 : 1.55, 0.16]} radius={0.08} smoothness={4} position={[0, 0.12, 0.02]}>
         <meshStandardMaterial color={palette.metalDark} metalness={0.74} roughness={0.3} />
       </RoundedBox>
-      <Html transform center position={[0, login ? 0.13 : 0.18, 0.16]} distanceFactor={6.15}>
+      <HardwareLabel position={[0, login ? 0.13 : 0.18, 0.16]} distanceFactor={6.15}>
         <div {...stylex.props(styles.terminal)} style={toObjectThemeStyle(theme)} onPointerDown={(event) => event.stopPropagation()}>
           <label {...stylex.props(styles.terminalLabel)}>
             {login ? 'IDENTIFICADOR' : 'PALAVRA-CHAVE'}
-            <input
+            <input disabled={status === 'solved'}
               {...stylex.props(styles.terminalInput)} value={text} autoCapitalize="none" autoCorrect="off"
               autoComplete={login ? 'username' : 'off'} aria-label={login ? 'Identificador 3D' : 'Senha 3D'}
               onChange={(event) => onTextChange(event.currentTarget.value)}
@@ -633,7 +625,7 @@ function TerminalLock3D(props: LockObject3DProps & { palette: ThreeTheme; login?
           {login ? (
             <label {...stylex.props(styles.terminalLabel)}>
               SENHA
-              <input
+              <input disabled={status === 'solved'}
                 {...stylex.props(styles.terminalInput)} type="password" value={secondaryText} autoComplete="current-password"
                 aria-label="Senha do login 3D" onChange={(event) => onSecondaryTextChange(event.currentTarget.value)}
                 onKeyDown={(event) => { if (event.key === 'Enter') onSubmit(); }}
@@ -641,7 +633,7 @@ function TerminalLock3D(props: LockObject3DProps & { palette: ThreeTheme; login?
             </label>
           ) : null}
         </div>
-      </Html>
+      </HardwareLabel>
       <ActionBar palette={palette} theme={theme} status={status} onSubmit={onSubmit} onClear={onClear} />
     </DeviceHousing>
   );
@@ -660,10 +652,11 @@ function Switch3D({ active, order, position, palette, theme, label, disabled, on
   const lever = useRef<Group>(null);
   const gesture = useRef<GestureState | null>(null);
   const reducedMotion = useContext(ReducedMotionContext);
-  useFrame((_, delta) => {
+  useFrame(({ invalidate }, delta) => {
     if (!lever.current) return;
     const target = active ? -0.58 : 0.58;
     lever.current.rotation.x = reducedMotion ? target : lever.current.rotation.x + (target - lever.current.rotation.x) * Math.min(1, delta * 16);
+    if (Math.abs(target - lever.current.rotation.x) > 0.001) invalidate();
   });
   return (
     <group position={position}>
@@ -693,16 +686,16 @@ function Switch3D({ active, order, position, palette, theme, label, disabled, on
       >
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.11, 0.14, 0.14, 20]} />
-          <meshStandardMaterial color={palette.metal} metalness={0.9} roughness={0.2} />
+          <meshStandardMaterial color={palette.metal} metalness={0.55} roughness={0.2} />
         </mesh>
         <mesh position={[0, 0.25, 0.18]}>
           <cylinderGeometry args={[0.055, 0.055, 0.52, 18]} />
-          <meshStandardMaterial color={active ? palette.accent : palette.metalLight} emissive={palette.accent} emissiveIntensity={active ? 0.35 : 0.02} metalness={0.88} roughness={0.2} />
+          <meshStandardMaterial color={active ? palette.accent : palette.metalLight} emissive={palette.accent} emissiveIntensity={active ? 0.35 : 0.02} metalness={0.52} roughness={0.2} />
         </mesh>
       </group>
-      <Html transform center position={[0, -0.43, 0.12]} distanceFactor={7.2}>
+      <HardwareLabel position={[0.23, -0.14, 0.12]} distanceFactor={7.2}>
         <span {...stylex.props(styles.tinyLabel)} style={toObjectThemeStyle(theme)}>{order ? `${label}·${order}` : label}</span>
-      </Html>
+      </HardwareLabel>
     </group>
   );
 }
@@ -716,7 +709,7 @@ function SwitchBoard3D(props: LockObject3DProps & { palette: ThreeTheme; ordered
         const column = index % columns;
         const row = Math.floor(index / columns);
         const x = (column - (columns - 1) / 2) * 0.94;
-        const y = 0.72 - row * 0.72;
+        const y = 0.93 - row * 0.64;
         const order = sequence.indexOf(option);
         return <Switch3D key={option} label={option} position={[x, y, 0.1]} palette={palette} theme={theme} active={order >= 0} order={ordered && order >= 0 ? order + 1 : undefined} disabled={status === 'solved'} onToggle={() => onChoose(option)} />;
       })}
@@ -737,7 +730,7 @@ function GridLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
         const row = Math.floor(index / columns);
         return (
           <PhysicalButton
-            key={option} label={option} position={[(column - (columns - 1) / 2) * spacing, 0.83 - row * spacing, 0.12]}
+            key={option} label={option} position={[(column - (columns - 1) / 2) * spacing, ((columns - 1) / 2 - row) * (columns === 5 ? 0.51 : 0.65), 0.12]}
             palette={palette} theme={theme} onPress={() => onChoose(option)} active={sequence.includes(option)}
             disabled={status === 'solved'} size={size} labelDistance={7.2}
           />
@@ -761,7 +754,7 @@ function VirtualMap3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   return (
     <DeviceHousing palette={palette} status={status} width={6.2}>
       <LabelPlate position={[0, 1.55, 0.12]} theme={theme} width={2.8}>CARTOGRAFIA VIRTUAL · ±{props.definition.location?.toleranceMeters ?? 50} M</LabelPlate>
-      <group position={[0, 0.08, 0.08]}>
+      <group position={[0, 0.18, 0.08]} scale={[1, 0.88, 1]}>
         <mesh
           onPointerDown={(event: ThreeEvent<PointerEvent>) => {
             event.stopPropagation();
@@ -780,11 +773,11 @@ function VirtualMap3D(props: LockObject3DProps & { palette: ThreeTheme }) {
           </group>
         ) : null}
       </group>
-      <Html transform center position={[0, -1.26, 0.14]} distanceFactor={6.5}>
-        <div {...stylex.props(styles.readout)} style={toObjectThemeStyle(theme)}>{coordinates || 'TOQUE NO MAPA PARA FIXAR O ALVO'}</div>
-      </Html>
-      <ActionBar palette={palette} theme={theme} status={status} onSubmit={onSubmit} onClear={onClear} />
-      {props.definition.allowLocationSimulation ? <PhysicalButton label="ALVO TESTE" position={[2.05, -1.72, 0.12]} palette={palette} theme={theme} onPress={onSelectTestLocation} disabled={status === 'solved'} size={[1.2, 0.48, 0.2]} /> : null}
+      <LabelPlate position={[0, -1.15, 0.14]} theme={theme} width={2.8}>
+        {coordinates || 'TOQUE NO MAPA PARA MARCAR'}
+      </LabelPlate>
+      <ActionBar palette={palette} theme={theme} status={status} onSubmit={onSubmit} onClear={onClear}
+        onTest={props.definition.allowLocationSimulation ? onSelectTestLocation : undefined} />
     </DeviceHousing>
   );
 }
@@ -799,16 +792,16 @@ function GpsLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
       </RoundedBox>
       <mesh position={[1.55, 1.12, 0.12]} rotation={[0, 0, -0.24]}>
         <cylinderGeometry args={[0.06, 0.08, 1.12, 20]} />
-        <meshStandardMaterial color={palette.metalLight} metalness={0.92} roughness={0.18} />
+        <meshStandardMaterial color={palette.metalLight} metalness={0.54} roughness={0.18} />
       </mesh>
       <mesh position={[1.69, 1.66, 0.12]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.16, 0.025, 12, 28]} />
         <meshStandardMaterial color={palette.accent} emissive={palette.accent} emissiveIntensity={0.62} />
       </mesh>
-      <Html transform center position={[0, 0.32, 0.2]} distanceFactor={6.45}>
+      <HardwareLabel position={[0, 0.32, 0.2]} distanceFactor={6.45}>
         <div {...stylex.props(styles.readout)} style={toObjectThemeStyle(theme)}>{coordinates || 'GPS OCIOSO · AGUARDANDO SINAL'}</div>
-      </Html>
-      <PhysicalButton label="OBTER GPS" position={[-0.9, -0.82, 0.13]} palette={palette} theme={theme} onPress={onReadDeviceLocation} disabled={status === 'solved'} active size={[1.42, 0.56, 0.22]} />
+      </HardwareLabel>
+      <PhysicalButton label="OBTER GPS" labelDistance={5.8} position={[-0.9, -0.82, 0.13]} palette={palette} theme={theme} onPress={onReadDeviceLocation} disabled={status === 'solved'} active size={[1.42, 0.56, 0.22]} />
       {props.definition.allowLocationSimulation ? <PhysicalButton label="SIMULAR" position={[0.9, -0.82, 0.13]} palette={palette} theme={theme} onPress={onSelectTestLocation} disabled={status === 'solved'} size={[1.42, 0.56, 0.22]} /> : null}
       <ActionBar palette={palette} theme={theme} status={status} onSubmit={onSubmit} onClear={onClear} />
     </DeviceHousing>
@@ -857,43 +850,36 @@ function LockScene(props: LockObject3DProps) {
 export function LockObject3D(props: LockObject3DProps) {
   const host = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [webGlAvailable, setWebGlAvailable] = useState<boolean | null>(null);
   const quality = getCanvasQuality();
 
   useEffect(() => {
     const element = host.current;
     if (!element || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry?.isIntersecting ?? false), { rootMargin: '480px 0px' });
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry?.isIntersecting ?? false), { rootMargin: '100px 0px' });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
 
-  useEffect(() => {
-    if (visible && webGlAvailable === null) setWebGlAvailable(supportsWebGl());
-  }, [visible, webGlAvailable]);
-
   return (
-    <div ref={host} {...stylex.props(styles.canvasShell)} style={toObjectThemeStyle(props.theme)} data-three-lock={props.definition.kind}>
-      {visible && webGlAvailable ? (
+    <div ref={host} {...stylex.props(styles.canvasShell, props.definition.kind === 'numeric' && styles.portrait)} style={toObjectThemeStyle(props.theme)} data-three-lock={props.definition.kind}>
+      {visible ? (
         <Canvas
           {...stylex.props(styles.canvas)}
           aria-label={`${props.definition.kind}: objeto Three.js interativo`}
           fallback={<div {...stylex.props(styles.loading)}>WebGL indisponível. Use os controles alternativos acessíveis abaixo.</div>}
           shadows="percentage"
-          frameloop={quality.frameloop}
+          frameloop="demand"
           camera={{ position: [0, 0.12, props.definition.kind === 'musical' ? 8.6 : 7.7], fov: 38 }}
           dpr={quality.dpr}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
-          <ResponsiveCamera musical={props.definition.kind === 'musical'} />
+          <ResponsiveCamera kind={props.definition.kind} />
           <SceneLighting accent={props.theme.accent} />
           <LockScene {...props} />
         </Canvas>
       ) : (
         <div {...stylex.props(styles.loading)}>
-          {webGlAvailable === false
-            ? 'WebGL indisponível. Use os controles alternativos acessíveis abaixo.'
-            : 'Objeto Three.js disponível ao aproximar esta seção da viewport.'}
+          Preparando o objeto…
         </div>
       )}
     </div>

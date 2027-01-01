@@ -18,6 +18,8 @@ describe('build assembly', () => {
   });
 
   it('rewrites Lab assets for direct nested routes', () => {
+    expect(labRouteIndex('<link rel="stylesheet" href="../folio/base.css">'))
+      .toBe('<link rel="stylesheet" href="../../folio/base.css">');
     expect(labRouteIndex('<script src="./assets/app.js"></script>'))
       .toBe('<script src="../assets/app.js"></script>');
   });

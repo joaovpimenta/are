@@ -1,3 +1,4 @@
+import { folio } from '../scripts/folio.mjs';
 import react from '@vitejs/plugin-react';
 import stylex from '@stylexjs/unplugin';
 import { defineConfig } from 'vite';
@@ -10,6 +11,7 @@ export default defineConfig({
     __ARE_ADVENTURES__: JSON.stringify(catalog),
   },
   plugins: [
+    folio('../engine/public', './'),
     stylex.vite({ devMode: 'full' } as Parameters<typeof stylex.vite>[0]),
     react(),
   ],

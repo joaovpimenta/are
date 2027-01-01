@@ -17,27 +17,35 @@ import { capturePointer, releasePointer } from '../../input/pointerCapture';
 import { dialValueFromClockPoint, stepDialValue } from '../../mechanisms/dial';
 import type { AreTheme } from '../../theme';
 import { toObjectThemeStyle, toThreeTheme } from '../../theme';
+import { HardwareButton } from '../hardware/HardwareButton';
 import { HardwareLabel } from '../hardware/HardwareLabel';
-import { AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
+import { Beading, AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
+
+// The marks, draggable scale and needle all use the same local axis.
+const scaleX = (fraction: number) => -1.76 + fraction * 2.84;
 
 const styles = stylex.create({
+  scale: { position: 'relative', width: 190, minHeight: 44, pointerEvents: 'auto',
+    ':focus-within': { outlineWidth: 3, outlineStyle: 'solid', outlineColor: 'var(--object-accent)' } },
+  slider: { position: 'absolute', inset: 0, margin: 0, width: '100%', height: '100%', opacity: 0, cursor: 'ew-resize', touchAction: 'pan-y' },
   legend: {
     display: 'grid',
     gap: 2,
     minWidth: 116,
     color: 'var(--object-text)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    fontFamily: 'Alegreya, Georgia, serif',
     textAlign: 'center',
     pointerEvents: 'none',
     userSelect: 'none',
   },
-  value: { color: 'var(--object-accent)', fontSize: 18, fontWeight: 900, letterSpacing: 2 },
-  unit: { color: 'var(--object-muted)', fontSize: 9, fontWeight: 800, letterSpacing: 2 },
+  value: { color: 'var(--object-accent)', fontSize: 25, fontWeight: 900, letterSpacing: 2 },
+  unit: { color: 'var(--object-muted)', fontSize: 13, fontWeight: 800, letterSpacing: 2 },
 });
 
 type Tuner3DProps = {
   value: number;
   target?: number;
+  frequencyLabel?: string;
   min?: number;
   max?: number;
   theme: AreTheme;
@@ -58,6 +66,7 @@ function pointerSample(event: ThreeEvent<PointerEvent>): PointerSample {
 export function Tuner3D({
   value,
   target = 73,
+  frequencyLabel = 'Frequência',
   min = 0,
   max = 99,
   theme,
@@ -77,7 +86,7 @@ export function Tuner3D({
 
   useFrame(({ invalidate }, delta) => {
     if (needle.current) {
-      const targetX = -1.42 + progress * 2.84;
+      const targetX = scaleX(progress);
       needle.current.position.x = reducedMotion ? targetX : needle.current.position.x + (targetX - needle.current.position.x) * Math.min(1, delta * 12);
       if (!reducedMotion && Math.abs(targetX - needle.current.position.x) > 0.001) invalidate();
     }
@@ -103,8 +112,9 @@ export function Tuner3D({
 
   return (
     <group>
+      <Beading width={5.2} height={3.15} z={-0.07} palette={palette} />
       <RoundedBox args={[5.2, 3.15, 0.5]} radius={0.2} smoothness={5} position={[0, 0, -0.34]} castShadow receiveShadow>
-        <meshStandardMaterial color={palette.housing} metalness={0.8} roughness={0.27} />
+        <meshStandardMaterial color={palette.housing} metalness={0.24} roughness={0.43} />
       </RoundedBox>
       <PanelScrew position={[-2.24, 1.27, -0.04]} palette={palette} scale={0.8} />
       <PanelScrew position={[2.24, 1.27, -0.04]} palette={palette} scale={0.8} />
@@ -119,17 +129,27 @@ export function Tuner3D({
         <meshStandardMaterial color={palette.face} emissive={palette.accent} emissiveIntensity={0.06} />
       </RoundedBox>
       {Array.from({ length: 17 }, (_, index) => {
-        const x = -1.76 + index * 0.1775;
+        const x = scaleX(index / 16);
         const tall = index % 4 === 0;
         return <mesh key={index} position={[x, 0.68, 0.09]}><boxGeometry args={[0.025, tall ? 0.34 : 0.2, 0.03]} /><meshStandardMaterial color={tall ? palette.metalLight : palette.metal} emissive={palette.accent} emissiveIntensity={0.05} /></mesh>;
       })}
-      <group ref={needle} position={[-1.42, 0.66, 0.14]}>
+      <HardwareLabel position={[scaleX(0.5), 0.66, 0.19]} distanceFactor={6.4}>
+        <div {...stylex.props(styles.scale)} style={toObjectThemeStyle(theme)}>
+          <input {...stylex.props(styles.slider)} type="range" aria-label={frequencyLabel} min={min} max={max}
+            disabled={disabled} value={value} onChange={event => onChange(Number(event.currentTarget.value))} />
+        </div>
+      </HardwareLabel>
+      {[-1, 1].map(direction => <HardwareButton key={direction} trim position={[-0.92 + direction * 0.8, -0.62, 0.15]}
+        theme={theme} disabled={disabled} label={direction < 0 ? 'Diminuir frequência' : 'Aumentar frequência'}
+        onPress={() => onChange(stepDialValue(value, direction, { min, max }))}>{direction < 0 ? '−' : '+'}</HardwareButton>)}
+      <group ref={needle} position={[scaleX(0), 0.66, 0.14]}>
         <mesh><boxGeometry args={[0.045, 0.58, 0.045]} /><meshStandardMaterial color={solved ? palette.success : palette.warning} emissive={solved ? palette.success : palette.warning} emissiveIntensity={0.9} /></mesh>
       </group>
 
       <group
         ref={dialSpace}
-        position={[1.22, -0.72, 0.12]}
+        position={[1.29, -0.57, 0.12]}
+        scale={0.89}
         onPointerEnter={(event) => { event.stopPropagation(); if (!disabled) setHovered(true); }}
         onPointerLeave={() => setHovered(false)}
         onPointerDown={(event) => {
@@ -190,7 +210,7 @@ export function Tuner3D({
         <group ref={rotor}>
           <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.72, 0.8, 0.55, 48]} />
-            <meshStandardMaterial color={hovered ? palette.metalLight : palette.metal} metalness={0.9} roughness={0.2} />
+            <meshStandardMaterial color={hovered ? palette.metalLight : palette.metal} metalness={0.55} roughness={0.2} />
           </mesh>
           {Array.from({ length: 20 }, (_, index) => {
             const angle = index * (Math.PI * 2 / 20);
@@ -203,10 +223,10 @@ export function Tuner3D({
         </group>
       </group>
 
-      <HardwareLabel transform center position={[-0.85, -0.66, 0.16]} distanceFactor={6}>
-        <div {...stylex.props(styles.legend)} style={toObjectThemeStyle(theme)}><span {...stylex.props(styles.value)}>{String(value).padStart(2, '0')}</span><span {...stylex.props(styles.unit)}>SIGNAL BAND</span></div>
+      <HardwareLabel position={[-0.92, -0.66, 0.16]} distanceFactor={6}>
+        <div {...stylex.props(styles.legend)} style={toObjectThemeStyle(theme)}><output aria-label="Frequência atual" {...stylex.props(styles.value)}>{String(value).padStart(2, '0')}</output><span {...stylex.props(styles.unit)}>BANDA</span></div>
       </HardwareLabel>
-      <StatusLamp position={[-2.1, -0.82, 0.02]} color={solved ? palette.success : palette.warning} active={solved} />
+      <StatusLamp palette={palette} position={[-1.87, -1.07, 0.02]} color={solved ? palette.success : palette.warning} active={solved} />
       <pointLight position={[-0.4, 0.7, 1.2]} color={solved ? palette.success : palette.accent} intensity={solved ? 0.8 : 0.28} distance={4} />
     </group>
   );
