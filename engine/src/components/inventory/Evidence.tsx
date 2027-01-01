@@ -1,3 +1,4 @@
+import { useFeedback } from '../hardware/feedback';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useRef } from 'react';
 import { book, Icon } from '../folio/Book';
@@ -10,12 +11,13 @@ const styles = stylex.create({
 });
 
 export function Evidence({ item }: { item: InventoryItem }) {
+  const sound = useFeedback();
   const ref = useRef<HTMLDialogElement>(null);
   const title = useId();
   const description = useId();
   if (!item.illustration) return null;
   return <>
-    <button {...stylex.props(book.bare, styles.action)} type="button" aria-haspopup="dialog" onClick={() => ref.current?.showModal()}>
+    <button {...stylex.props(book.bare, styles.action)} type="button" aria-haspopup="dialog" onClick={() => { sound('paper'); ref.current?.showModal(); }}>
       <Icon name="reveal" />Examinar de perto
     </button>
     <dialog ref={ref} {...stylex.props(book.paper, styles.sheet)} aria-labelledby={title} aria-describedby={description}>

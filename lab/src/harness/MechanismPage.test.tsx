@@ -11,20 +11,19 @@ vi.mock('@stylexjs/stylex', () => ({
 }));
 
 describe('MechanismPage', () => {
-  it('makes the artifact operation, hints and fallback controls the test surface', () => {
+  it('keeps the artifact and its hints on one surface', () => {
     const entry = LAB_ENTRIES.find((candidate) => candidate.id === 'tuner')!;
     render(
       <MechanismPage
         entry={entry}
         status="active"
-        visual={<div>3D artifact</div>}
-        controls={<button type="button">Fallback control</button>}
+        visual={<button type="button">Operar instrumento</button>}
         telemetry={<span>signal=41</span>}
       />,
     );
 
     expect(screen.getByRole('heading', { name: 'Signal tuner' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Fallback control' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Operar instrumento' })).toBeEnabled();
     expect(screen.queryByText(entry.solution)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Revelar dica 1 de 3' }));
     expect(screen.getByText(entry.hints[0])).toBeVisible();

@@ -23,7 +23,27 @@ function sum(files) {
   return files.reduce((total, file) => total + file.bytes, 0);
 }
 
+// Charge each player its full static and dynamic dependency graph. Count shared
+// files once in the deployment, even when both players depend on them.
+const manifest = await readFile(join(dist, 'players/manifest.json'), 'utf8').then(JSON.parse, error => {
+  if (error.code !== 'ENOENT') throw error;
+});
+
 async function entryBundle(directory) {
+  const id = basename(directory);
+  const entry = (id === 'lab' ? '' : 'adventures/') + id + '/index.html';
+  if (manifest?.[entry]) {
+    const assets = new Set([id + '/index.html']);
+    function visit(key) {
+      const chunk = manifest[key];
+      if (assets.has(chunk.file)) return;
+      assets.add(chunk.file);
+      for (const file of [...chunk.css ?? [], ...chunk.assets ?? []]) assets.add(file);
+      for (const imported of [...chunk.imports ?? [], ...chunk.dynamicImports ?? []]) visit(imported);
+    }
+    visit(entry);
+    return sum(await Promise.all([...assets].map(async path => ({ bytes: (await stat(join(dist, path))).size }))));
+  }
   const files = shipped(await filesUnder(directory));
   return sum(files.filter((file) => {
     const relativePath = relative(directory, file.path).replaceAll('\\', '/');

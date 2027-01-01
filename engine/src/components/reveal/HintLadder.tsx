@@ -1,3 +1,4 @@
+import { useFeedback } from '../hardware/feedback';
 import { book, Icon } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
 import { useId, useState } from 'react';
@@ -18,6 +19,7 @@ const styles = stylex.create({
 });
 
 function HintSteps({ hints, solution, theme }: HintLadderProps) {
+  const sound = useFeedback();
   const [count, setCount] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
   const hintsId = useId();
@@ -30,10 +32,10 @@ function HintSteps({ hints, solution, theme }: HintLadderProps) {
         {count > 0 && <ol {...stylex.props(styles.list)}>{hints.slice(0, count).map((hint, index) => <li key={index}>{hint}</li>)}</ol>}
       </div>
       <div {...stylex.props(styles.actions)}>
-        <button {...stylex.props(book.plate)} type="button" disabled={count >= hints.length} aria-controls={hintsId} onClick={() => setCount((value) => Math.min(value + 1, hints.length))}>
+        <button {...stylex.props(book.plate)} type="button" disabled={count >= hints.length} aria-controls={hintsId} onClick={() => { sound('paper'); setCount((value) => Math.min(value + 1, hints.length)); }}>
           {count < hints.length ? `Revelar dica ${count + 1} de ${hints.length}` : 'Todas as dicas reveladas'}
         </button>
-        <button {...stylex.props(book.plate, book.wine)} type="button" aria-controls={solutionId} aria-expanded={showSolution} onClick={() => setShowSolution(!showSolution)}>
+        <button {...stylex.props(book.plate, book.wine)} type="button" aria-controls={solutionId} aria-expanded={showSolution} onClick={() => { sound('stamp'); setShowSolution(!showSolution); }}>
           {showSolution ? 'Ocultar solução' : 'Revelar solução'}
         </button>
       </div>

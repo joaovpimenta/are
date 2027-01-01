@@ -1,8 +1,14 @@
+import { Picture, type Plate } from '@are/engine/components/hardware/Art';
 import * as stylex from '@stylexjs/stylex';
 import { book, Icon } from '@are/engine/components/folio/Book';
 import type { AdventureSessionSnapshot } from '@are/engine/session/adventureSession';
-import { LAB_ENTRIES, type LabRouteId, labRouteHref } from '../model';
+import { LAB_ENTRIES, type LabRouteId, type LabMechanismId, labRouteHref } from '../model';
 import { labStyles } from '../styles';
+
+const samples: Record<LabMechanismId, Plate> = {
+  keypad: 'keypad-sample', dial: 'dial-sample', inventory: 'key', dialogue: 'ticker', switches: 'switches-sample', sequence: 'sequence-sample',
+  reveal: 'seal', feedback: 'stamp', tuner: 'tuner-sample', levers: 'levers-sample', cipher: 'cipher-sample', locks: 'direction-sample',
+};
 
 type IndexProps = {
   snapshot: AdventureSessionSnapshot;
@@ -23,7 +29,7 @@ export function MechanismIndex({ snapshot, onNavigate, currentRoute }: IndexProp
           event.preventDefault();
           onNavigate(entry.id, event.currentTarget.href);
         }}>
-        {!currentRoute && <span {...stylex.props(book.seal)}><Icon name={entry.id} size={24} /></span>}
+        {!currentRoute && <Picture name={samples[entry.id]} size="sample" />}
         <span>{currentRoute ? entry.title : <><strong {...stylex.props(labStyles.itemTitle)}>{entry.title}</strong><span {...stylex.props(labStyles.subtitle)}>{entry.artifact}</span></>}</span>
         {status === 'solved' ? <span aria-label="Resolvido" role="img"><Icon name="feedback" /></span>
           : status === 'error' ? <span aria-label="Erro" role="img"><Icon name="reset" /></span>

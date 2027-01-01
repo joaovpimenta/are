@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { capturePointer } from '../../input/pointerCapture';
 import { dialRotation, dialValueFromClockPoint, nearestDialAngle, stepDialValue } from '../../mechanisms/dial';
 import { toObjectThemeStyle, type AreTheme } from '../../theme';
-import { dialFeedback } from './dialFeedback';
+import { useFeedback } from '../hardware/feedback';
 
 export const door = new URL('./safe.webp', import.meta.url).href;
 export const grip = new URL('./grip.webp', import.meta.url).href;
@@ -21,16 +21,15 @@ export type DialProps = {
 
 export function useDial(props: DialProps) {
   const { value, min = 0, max = 9, target = 7, onChange, disabled } = props;
-  const [sound] = useState(dialFeedback);
+  const sound = useFeedback();
   const current = useRef(value);
   useEffect(() => { current.current = value; }, [value]);
-  useEffect(() => () => sound.close(), [sound]);
 
   function select(next: number) {
     if (disabled || next === current.current) return;
     current.current = next;
     onChange(next);
-    sound.click(next === target);
+    sound('tooth', next === target);
   }
 
   const reverse = useRef(false);

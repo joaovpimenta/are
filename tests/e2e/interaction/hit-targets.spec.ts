@@ -82,23 +82,16 @@ test('touch taps use the same visual button target', async ({ page }) => {
   await expect(page.getByLabel('Código digitado')).toHaveText('1');
 });
 
-test('switching input mode replaces the instrument and preserves the partial code', async ({ page }) => {
+test('switching between keyboard and touch preserves the partial code on one instrument', async ({ page }) => {
   await page.goto('/lab/keypad/');
   const output = page.getByLabel('Código digitado');
   const keypad = page.getByLabel('Painel de acesso 3D', { exact: true });
   await keypad.getByRole('button', { name: '1', exact: true }).press('Space');
   await expect(output).toHaveText('1');
-  const shortcut = page.getByRole('button', { name: 'Usar controles alternativos acessíveis' });
-  await shortcut.focus();
-  await expect(shortcut).toBeFocused();
-  await shortcut.press('Enter');
-  await expect(page.locator('canvas')).toHaveCount(0);
-  const alternative = page.getByRole('region', { name: 'Controles alternativos acessíveis' });
-  await expect(alternative.getByRole('button')).toHaveCount(12);
-  await expect(output).toHaveText('1');
-  await alternative.getByRole('button', { name: '9', exact: true }).press('Space');
-  await page.getByRole('button', { name: 'Voltar ao objeto' }).press('Enter');
-  await expect(alternative).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /controles alternativos/i })).toHaveCount(0);
   await expect(keypad.getByRole('button')).toHaveCount(12);
+  await touchPress(page, keypad.getByRole('button', { name: '9', exact: true }));
   await expect(output).toHaveText('19');
+  await keypad.getByRole('button', { name: '8', exact: true }).press('Space');
+  await expect(output).toHaveText('198');
 });

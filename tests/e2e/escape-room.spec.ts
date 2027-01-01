@@ -130,7 +130,8 @@ test('Echo Station remains playable when WebGL is unavailable', async ({ page })
   await page.goto('/echo-station/');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.getByRole('button', { name: 'Concluir', exact: true }).click();
-  await expect(page.getByText('A visualização 3D não está disponível.', { exact: false })).toBeVisible();
+  await expect(page.locator('canvas')).toHaveCount(0);
+  await expect(page.getByLabel('Rádio de ondas curtas da Echo Station').locator('img')).toBeVisible();
   await page.getByRole('slider', { name: 'Frequência do rádio' }).fill('73');
   await page.getByRole('button', { name: 'Abrir decodificador' }).click();
   for (const [rotor, steps] of [[1, 7], [2, 3], [3, 1]] as const) {

@@ -15,7 +15,8 @@ test('Every lock can be opened without a canvas or a device permission at 320px'
     if (definition.kind === 'musical') {
       await expect(section.getByRole('group', { name: 'Teclas do piano' }).getByRole('button')).toHaveCount(12);
     } else {
-      await expect(section.getByText(/WebGL indisponível/)).toBeVisible();
+      await expect(section.locator('[data-three-lock] img')).toBeVisible();
+      await expect(section.getByRole('button', { name: 'Validar' })).toHaveCount(definition.kind === 'compass' ? 0 : 1);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     if (definition.kind === 'numeric') {
@@ -45,9 +46,9 @@ test('Every lock can be opened without a canvas or a device permission at 320px'
       continue;
     }
     const validate = section.getByRole('button', { name: 'Validar' });
-    if (await validate.isEnabled()) await validate.click();
+    if (definition.kind !== 'compass') await validate.click();
     await expect(section.getByRole('status')).toContainText('Cadeado aberto');
-    await expect(validate).toBeDisabled();
+    if (definition.kind !== 'compass') await expect(validate).toBeDisabled();
   }
   await expect(page.locator('article > header [data-status]')).toHaveAttribute('data-status', 'solved');
 });

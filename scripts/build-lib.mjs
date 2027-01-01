@@ -14,12 +14,16 @@ export function validateAdventureManifest(value, source = 'adventure.json') {
   if (!adventureIdPattern.test(value.id)) {
     throw new Error(`${source}: id must be a lowercase kebab-case slug.`);
   }
+  if (value.sharedPlayer !== undefined && typeof value.sharedPlayer !== 'boolean') {
+    throw new Error(`${source}: sharedPlayer must be a boolean.`);
+  }
   return Object.freeze({
     id: value.id,
     title: value.title.trim(),
     description: value.description.trim(),
     package: value.package.trim(),
     entry: value.entry.trim(),
+    sharedPlayer: value.sharedPlayer === true,
   });
 }
 
@@ -59,7 +63,7 @@ export async function discoverAdventures(adventuresDir) {
 }
 
 export function labRouteIndex(indexHtml) {
-  return indexHtml.replaceAll('./assets/', '../assets/').replace('../folio/base.css', '../../folio/base.css');
+  return indexHtml.replaceAll('../players/', '../../players/').replaceAll('./assets/', '../assets/').replace('../folio/base.css', '../../folio/base.css');
 }
 
 export async function validateRelativeAssets(html, directory) {
@@ -98,8 +102,21 @@ export async function assembleBuild(root) {
     stdio: 'inherit',
     env: { ...process.env, ARE_ADVENTURE_CATALOG: JSON.stringify(catalog) },
   });
-  execFileSync(pnpm, [...pnpmArgs, '--filter', '@are/lab', 'build'], { cwd: root, stdio: 'inherit' });
+  const players = adventures.filter(adventure => adventure.sharedPlayer).map(adventure => adventure.id);
+  execFileSync(pnpm, [...pnpmArgs, '--filter', '@are/lab', 'build'], {
+    cwd: root, stdio: 'inherit', env: { ...process.env, ARE_SHARED_PLAYERS: JSON.stringify(players) },
+  });
   for (const adventure of adventures) {
+    if (players.includes(adventure.id)) {
+      const source = join(dist, 'adventures', adventure.id);
+      const target = join(dist, adventure.id);
+      const html = (await readFile(join(source, 'index.html'), 'utf8')).replaceAll('../../players/', '../players/');
+      await mkdir(target, { recursive: true });
+      await writeFile(join(target, 'index.html'), html);
+      await validateRelativeAssets(html, target);
+      await rm(source, { recursive: true });
+      continue;
+    }
     execFileSync(pnpm, [...pnpmArgs, '--filter', adventure.package, 'build'], { cwd: root, stdio: 'inherit' });
     const source = join(build, 'adventures', adventure.id);
     const target = join(dist, adventure.id);

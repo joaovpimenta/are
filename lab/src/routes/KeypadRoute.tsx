@@ -1,21 +1,23 @@
-import { book } from '@are/engine/components/folio/Book';
-import * as stylex from '@stylexjs/stylex';
+import { useFeedback } from '@are/engine/components/hardware/feedback';
 import { useMachine } from '@xstate/react';
 import { Keypad3D } from '@are/engine/components/keypad/Keypad3D';
 import { createKeypadMachine } from '@are/engine/components/keypad/keypadMachine';
 import { useEffect, useMemo } from 'react';
 import { MechanismPage } from '../harness/MechanismPage';
 import type { LabRouteProps } from '../model';
-import { labStyles } from '../styles';
-import { HardwareCanvas } from './shared';
-
-const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'OK'];
+import { Apparatus } from '@are/engine/components/hardware/Apparatus';
 
 export function KeypadRoute({ entry, theme, reducedMotion, resetVersion, session }: LabRouteProps) {
   const machine = useMemo(() => createKeypadMachine('1984'), []);
   const [keypad, send] = useMachine(machine);
   const status = keypad.value as 'idle' | 'typing' | 'error' | 'solved';
 
+  const sound = useFeedback();
+  useEffect(() => {
+    if (status === 'typing') sound('key');
+    if (status === 'solved') sound('stamp', true);
+    if (status === 'error') sound('reject');
+  }, [keypad.context.value, sound, status]);
   useEffect(() => { send({ type: 'RESET' }); }, [resetVersion, send]);
   useEffect(() => {
     if (status === 'solved') session.send({ type: 'MECHANISM_SOLVED', mechanismId: 'keypad' });
@@ -33,25 +35,17 @@ export function KeypadRoute({ entry, theme, reducedMotion, resetVersion, session
         event.preventDefault();
         send({ type: 'SUBMIT' });
       }
-      else if (event.key === 'Backspace' || event.key === 'Escape') send({ type: 'CLEAR' });
+      else if (event.key === 'Backspace' || event.key === 'Escape') { sound('paper'); send({ type: 'CLEAR' }); }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [send, status, keypad.context.value]);
-
-  const press = (label: string) => {
-    if (status === 'solved') return;
-    if (label === 'C') send({ type: 'CLEAR' });
-    else if (label === 'OK') send({ type: 'SUBMIT' });
-    else send({ type: 'PRESS', digit: label });
-  };
+  }, [send, sound, status, keypad.context.value]);
 
   return (
     <MechanismPage
       entry={entry}
       status={status}
-      visual={<HardwareCanvas ariaLabel="Painel de acesso 3D" minAspect={0.8}><Keypad3D value={keypad.context.value} status={status} theme={theme} reducedMotion={reducedMotion} onDigit={(digit) => send({ type: 'PRESS', digit })} onClear={() => send({ type: 'CLEAR' })} onSubmit={() => send({ type: 'SUBMIT' })} /></HardwareCanvas>}
-      controls={<><output {...stylex.props(labStyles.controlReadout, labStyles.keypadReadout)} aria-label="Código digitado">{keypad.context.value || '----'}</output><div data-keypad {...stylex.props(labStyles.keypadControls)}>{keys.map((label) => <button {...stylex.props(book.plate, labStyles.controlButton, label === 'C' && book.wine)} key={label} type="button" disabled={status === 'solved'} onClick={() => press(label)}>{label}</button>)}</div></>}
+      visual={<Apparatus label="Painel de acesso 3D">{flat => <Keypad3D flat={flat} value={keypad.context.value} status={status} theme={theme} reducedMotion={reducedMotion} onDigit={(digit) => send({ type: 'PRESS', digit })} onClear={() => { sound('paper'); send({ type: 'CLEAR' }); }} onSubmit={() => send({ type: 'SUBMIT' })} />}</Apparatus>}
       telemetry={<span>entrada={keypad.context.value || '----'}</span>}
     />
   );

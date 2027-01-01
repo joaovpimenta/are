@@ -1,3 +1,5 @@
+import { Picture } from '../hardware/Art';
+import { useFeedback } from '../hardware/feedback';
 import { Evidence } from './Evidence';
 import { book, Icon } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
@@ -25,7 +27,7 @@ type InventoryPanelProps = {
 const styles = stylex.create({
   heading: { margin: 0, fontSize: 22 },
   list: { display: 'grid', gridTemplateColumns: { default: 'repeat(3, minmax(0, 1fr))', '@media (max-width: 560px)': 'minmax(0, 1fr)' }, gap: 8, margin: 0, padding: 0, listStyle: 'none' },
-  item: { width: '100%', height: '100%', display: 'grid', justifyItems: 'center', gap: 7, backgroundColor: 'var(--print-light)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--print-rule)', padding: 12, lineHeight: 1.2, '@media (max-width: 560px)': { gridTemplateColumns: '46px minmax(0, 1fr)', justifyItems: 'start', textAlign: 'left', gap: 12, padding: 8 }, ':hover': { textDecoration: 'none', color: 'var(--print-wine)' } },
+  item: { width: '100%', height: '100%', display: 'grid', justifyItems: 'center', gap: 7, backgroundColor: 'var(--print-light)', borderWidth: 1, borderStyle: 'solid', borderColor: 'var(--print-rule)', padding: 12, lineHeight: 1.2, '@media (max-width: 560px)': { gridTemplateColumns: '76px minmax(0, 1fr)', justifyItems: 'start', textAlign: 'left', gap: 12, padding: 8 }, ':hover': { textDecoration: 'none', color: 'var(--print-wine)' } },
   selected: { boxShadow: 'inset 0 0 0 3px var(--print-wine)', color: 'var(--print-wine)' },
   description: { display: 'block', marginTop: 5, fontSize: 14, fontWeight: 500 },
   inspection: { display: 'grid', gap: 6, padding: '14px 4px 0', borderTopWidth: 3, borderTopStyle: 'double', borderTopColor: 'var(--print-rule)', overflowWrap: 'anywhere' },
@@ -33,6 +35,7 @@ const styles = stylex.create({
 });
 
 export function InventoryPanel({ items, selectedId, theme, onSelect }: InventoryPanelProps) {
+  const sound = useFeedback();
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const activeId = selectedId === undefined ? inspectedId : selectedId;
   const collectedCount = items.filter((item) => item.collected === true).length;
@@ -56,9 +59,9 @@ export function InventoryPanel({ items, selectedId, theme, onSelect }: Inventory
                 type="button"
                 aria-pressed={activeId === item.id}
                 data-collected={item.collected === true}
-                onClick={() => { if (selectedId === undefined) setInspectedId(item.id); onSelect?.(item); }}
+                onClick={() => { sound('pin'); if (selectedId === undefined) setInspectedId(item.id); onSelect?.(item); }}
               >
-                <span {...stylex.props(book.seal)} aria-hidden="true">{item.icon ? <Icon name={item.icon} size={26} /> : item.symbol ?? <Icon name="inventory" />}</span>
+                {item.icon ? <Picture name={item.icon} size="sample" /> : <span {...stylex.props(book.seal)} aria-hidden="true">{item.symbol ?? <Icon name="inventory" />}</span>}
                 <span>
                   <span>{item.label}</span>
                   <span {...stylex.props(styles.description)}>{item.collected ? 'Encontrado · inspecionar' : 'Inspecionar objeto'}</span>

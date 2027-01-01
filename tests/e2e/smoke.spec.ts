@@ -40,8 +40,8 @@ test('Lock archive separates and operates all 14 examples', async ({ page }) => 
   await expect(finalSection.locator('canvas')).toHaveCount(1);
 
   await page.locator('#lock-numeric').scrollIntoViewIfNeeded();
-  await page.locator('#lock-numeric').getByText('Controles alternativos acessíveis', { exact: true }).click();
-  await expect(numericCanvas).toHaveCount(0);
+  await expect(page.locator('#lock-numeric [data-keypad]')).toHaveCount(1);
+  await expect(numericCanvas).toHaveCount(1);
   await page.getByLabel('Código numérico').fill('1234');
   await page.locator('#lock-numeric').getByRole('button', { name: 'Validar' }).click();
   await expect(page.locator('#lock-numeric').getByText('Cadeado aberto. Solução confirmada.')).toBeVisible();

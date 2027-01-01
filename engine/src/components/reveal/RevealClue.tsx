@@ -1,3 +1,5 @@
+import { Picture } from '../hardware/Art';
+import { useFeedback } from '../hardware/feedback';
 import { book, Icon } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useId, useState } from 'react';
@@ -14,12 +16,16 @@ type RevealClueProps = {
 };
 
 export const clueStyles = stylex.create({
+  seal: { display: 'grid', justifySelf: 'center', width: 'min(100%, 288px)', gridTemplateColumns: 'minmax(0,1fr)', padding: 0,
+    borderWidth: 0, backgroundColor: 'transparent', position: 'relative', cursor: 'pointer', ':focus-visible': { outline: '3px solid var(--print-wine)', outlineOffset: 3 } },
+  ribbon: { position: 'absolute', bottom: '5%', justifySelf: 'center' },
   title: { margin: 0, color: 'var(--print-wine)', fontSize: 23, display: 'flex', gap: 10, alignItems: 'center' },
   teaser: { margin: 0, lineHeight: 1.35 },
   content: { paddingBlock: 12, borderBlockWidth: 3, borderBlockStyle: 'double', borderBlockColor: 'var(--print-rule)', color: 'var(--print-wine)', fontWeight: 750, fontSize: 18, margin: 0 },
 });
 
 export function RevealClue({ title, teaser, content, theme, resetKey = 0, onReveal }: RevealClueProps) {
+  const sound = useFeedback();
   const [revealed, setRevealed] = useState(false);
   const [open, setOpen] = useState(false);
   const contentId = useId();
@@ -31,6 +37,7 @@ export function RevealClue({ title, teaser, content, theme, resetKey = 0, onReve
   }, [resetKey]);
 
   const reveal = () => {
+    sound(open ? 'paper' : 'stamp');
     setOpen(!open);
     if (!revealed) {
       setRevealed(true);
@@ -42,8 +49,9 @@ export function RevealClue({ title, teaser, content, theme, resetKey = 0, onReve
     <section {...stylex.props(book.paper, book.note)} style={variables} aria-label={title}>
       <h3 {...stylex.props(clueStyles.title)}><Icon name="reveal" />{title}</h3>
       <p {...stylex.props(clueStyles.teaser)}>{teaser}</p>
-      <button {...stylex.props(book.plate)} type="button" onClick={reveal} aria-expanded={open} aria-controls={contentId}>
-        {open ? 'Ocultar pista' : revealed ? 'Mostrar pista' : 'Revelar pista'}
+      <button {...stylex.props(clueStyles.seal)} type="button" onClick={reveal} aria-expanded={open} aria-controls={contentId}>
+        <Picture name={open ? 'lens' : 'seal'} />
+        <span {...stylex.props(book.plate, clueStyles.ribbon)}>{open ? 'Ocultar pista' : revealed ? 'Mostrar pista' : 'Revelar pista'}</span>
       </button>
       <div id={contentId} aria-live="polite">{open && <p {...stylex.props(clueStyles.content)}>{content}</p>}</div>
     </section>
