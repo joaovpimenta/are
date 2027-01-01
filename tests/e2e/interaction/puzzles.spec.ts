@@ -50,23 +50,23 @@ test('Keypad: initial, invalid, repeated input, resolution, disabled and reset',
 
 test('Dial: initial, invalid step, full solution, disabled and reset', async ({ page }) => {
   await page.goto('/lab/dial/');
-  const decrease = page.getByRole('button', { name: 'Diminuir dial' });
-  const increase = page.getByRole('button', { name: 'Aumentar dial' });
+  const ring = page.getByRole('group', { name: 'Segredo do cofre' });
+  const digit = (n: number) => ring.getByRole('button', { name: 'Girar para ' + n });
+  await expect(ring.getByRole('button')).toHaveCount(10);
   const output = page.locator('article output').first();
   await expect(output).toHaveText('02');
 
-  await tap(page, increase);
+  await tap(page, digit(3));
   await expect(output).toHaveText('03');
   await expect(mechanismStatus(page, 'active')).toBeVisible();
-  for (let step = 0; step < 4; step += 1) await tap(page, increase);
+  for (let n = 4; n <= 7; n++) await tap(page, digit(n));
   await expect(output).toHaveText('07');
   await expect(mechanismStatus(page, 'solved')).toBeVisible();
-  await expect(increase).toBeDisabled();
-  await expect(decrease).toBeDisabled();
+  await expect(ring.getByRole('button', { disabled: true })).toHaveCount(10);
 
   await resetSession(page);
   await expect(output).toHaveText('02');
-  await expect(increase).toBeEnabled();
+  await expect(digit(3)).toBeEnabled();
 });
 
 test('Signal Tuner: pointer input changes value, keyboard completes solution, disabled and reset', async ({ page }) => {

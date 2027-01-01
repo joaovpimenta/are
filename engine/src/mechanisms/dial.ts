@@ -30,3 +30,9 @@ export function dialValueFromClockPoint(x: number, y: number, range: DialRange):
   return range.min + index;
 }
 
+
+// At the join between the first and last marks, travel one notch, not a full turn.
+export function nearestDialAngle(current: number, target: number): number {
+  const delta = target - current;
+  return current + Math.atan2(Math.sin(delta), Math.cos(delta));
+}

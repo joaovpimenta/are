@@ -4,10 +4,11 @@ test('reduced motion keeps the Dial functional without intermediate animation', 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/lab/dial/');
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
-  const increase = page.getByRole('button', { name: 'Aumentar dial' });
-  await increase.focus();
+  const selected = page.getByRole('button', { name: 'Girar para 2' });
+  await selected.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('output').first()).toHaveText('03');
+  await expect(page.getByRole('button', { name: 'Girar para 3' })).toBeFocused();
 });
 
 test('keyboard fallbacks cover Tab, Enter, Space and arrows where applicable', async ({ page }) => {
