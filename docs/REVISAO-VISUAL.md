@@ -97,6 +97,8 @@ A revisão também encontrou duas fachadas difíceis de distinguir e janelas que
 
 Na vista de cima, as teclas da calculadora perdiam os algarismos ao fechar o exame. As miniaturas agora gravam os mesmos números da peça aberta. A abertura monta primeiro a bancada visível. O giro prepara a próxima enquanto ela ainda está dobrada e conserva as anteriores para a volta.
 
+Em 728 × 696 px, as margens transparentes do canvas quadrado interceptavam o índice da sala no modo sem WebGL. A vista frontal e a superior agora centralizam as peças e os alvos de toque no mesmo espaço entre o título e o bilhete. Em 568 × 320 px, as setas ficam ao lado do bilhete e a fala pode ocupar duas linhas. A [regressão da sala](../tests/e2e/room.spec.ts) verifica os limites do desenho, a troca de tema e a navegação.
+
 ## Como conferir as cinco revisões
 
 | Peça | O que observar | Regressão automatizada |

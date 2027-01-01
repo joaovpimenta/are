@@ -126,3 +126,51 @@ test('All 24 instruments are reachable from the book without WebGL, including in
   await dialog.getByRole('button',{name:'Máquina de escrever'}).click();
   await expect(dialog.getByRole('textbox',{name:'Senha',exact:true})).toBeVisible();
 });
+
+test('The software book leaves the index, view switch and page buttons usable on short screens', async ({ page, hasTouch }) => {
+  await page.setViewportSize({width:728,height:696});
+  await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', {value:undefined}));
+  await page.goto('/lab/sala/');
+  const stage = page.getByRole('group', {name:'Bancada em três dimensões'});
+  const canvas = stage.locator('canvas[data-renderer="software"][data-scene-ready]');
+  await canvas.waitFor();
+  // The canvas itself is square. Check that its painted rows fit the wide
+  // viewport so clipping its transparent margins cannot hide the clock or cover.
+  const fits = () => canvas.evaluate((el: HTMLCanvasElement) => {
+    const region = el.closest('[role="group"]')!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const pixels = el.getContext('2d')!.getImageData(0, 0, el.width, el.height).data;
+    let first = 3, last = pixels.length - 1;
+    while (first < last && !pixels[first]) first += 4;
+    while (last > first && !pixels[last]) last -= 4;
+    const row = (index: number) => Math.floor(index / (4 * el.width));
+    const scale = box.height / el.height;
+    return first < last && box.top + row(first) * scale > region.top &&
+      box.top + (row(last) + 1) * scale < region.bottom;
+  });
+  await expect.poll(fits).toBe(true);
+  const press = (name: string) => {
+    const button = page.getByRole('button',{name});
+    return hasTouch ? button.tap() : button.click();
+  };
+  await press('Índice da sala');
+  await press('Trocar tema');
+  await press('Fechar índice');
+  await press('Vista de cima');
+  await expect(page.getByRole('button',{name:'Vista de cima'})).toHaveAttribute('aria-pressed','true');
+  await expect.poll(fits).toBe(true);
+  await press('Próximo lado');
+  await expect(page.getByRole('heading',{name:'Oficina elétrica'})).toBeVisible();
+  await page.setViewportSize({width:1280,height:800});
+  await press('Lado anterior');
+  await expect(page.getByRole('heading',{name:'Mesa da operadora'})).toBeVisible();
+  await page.setViewportSize({width:568,height:320});
+  await press('Vista de cima');
+  await expect.poll(fits).toBe(true);
+  const note = page.locator('aside p');
+  await expect(note).toBeVisible();
+  const portrait = await page.locator('aside canvas').boundingBox();
+  const text = await note.boundingBox();
+  expect(portrait!.x + portrait!.width).toBeLessThan(text!.x);
+  expect(await note.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+});

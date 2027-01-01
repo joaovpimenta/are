@@ -1,7 +1,9 @@
 import * as stylex from '@stylexjs/stylex';
 
 const short = '@media (max-height: 510px) and (orientation: landscape)';
-const narrow = '@media (max-width: 700px)';
+// In a short landscape viewport the note belongs between the arrows.
+// Never mix that single row with the stacked phone layout.
+const narrow = '@media (max-width: 700px) and (orientation: portrait), (max-width: 700px) and (min-height: 511px)';
 export const room = stylex.create({
   surface: { display:'grid', gridTemplateRows:'auto 1fr auto', height:'100dvh', minHeight:440, overflow:'hidden',
     [short]:{minHeight:278} },
@@ -31,7 +33,7 @@ export const room = stylex.create({
   voice: { color:'var(--print-wine)', fontWeight:800, fontSize:'clamp(16px, 2vw, 19px)',lineHeight:1.15,
     [narrow]:{marginLeft:64,marginBottom:5},[short]:{display:'none'} },
   sentence: { margin:0,fontSize:'clamp(16px, 2vw, 18px)',fontWeight:600,lineHeight:1.24, textWrap:'pretty',
-    [short]:{fontSize:14,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'} },
+    [short]:{fontSize:14} },
   flip: { color:'var(--object-accent)', borderRadius:'50%', boxShadow:'inset 0 0 0 1px var(--object-metal)', aspectRatio:'1', margin:0,
     ':hover':{backgroundColor:'var(--object-surface-raised)'}, [narrow]:{boxShadow:'none'} },
   pageLabel: { display:'none', [narrow]:{display:'block',gridColumn:2,gridRow:1,textAlign:'center',fontWeight:700,color:'var(--object-accent)'},

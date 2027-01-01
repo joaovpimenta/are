@@ -18,7 +18,9 @@ const s = stylex.create({
     position: 'relative', containerType: 'inline-size',
     '@supports (width: 1cqh)': { width: 'min(100%, 1380px, 144cqh)' },
   },
-  light: { position: 'absolute', inset: 0, filter: 'drop-shadow(0 3cqw 2.6cqw #0a0707a0)' },
+  // The square software canvas extends past the widescreen viewport.
+  // Clip only the artwork, keeping the focus outlines on the buttons intact.
+  light: { position: 'absolute', inset: 0, overflow: 'hidden', pointerEvents: 'none', filter: 'drop-shadow(0 3cqw 2.6cqw #0a0707a0)' },
   software: { position: 'absolute', width: '100%', aspectRatio: '1', top: '50%', transform: 'translateY(-50%)' },
   target: { position: 'absolute', backgroundColor: 'transparent', borderWidth: 0, transform: 'translate(-50%, -50%)',
     cursor: 'pointer', borderRadius: '18%', minWidth: 44, minHeight: 44, WebkitTapHighlightColor: 'transparent',
@@ -30,6 +32,9 @@ const s = stylex.create({
 
 const radius = 780;
 const center = 42;
+// Without perspective the top of the wall projects higher than the cover.
+// Centre each orthographic view on the book and project the buttons from it too.
+const softwareCenter = (above: boolean) => above ? 53 : 61;
 const quarter = Math.PI/2;
 const blank: Drawing = () => {};
 export function wallNumber(turn: number) { return (turn % benches.length + benches.length) % benches.length; }
@@ -43,7 +48,7 @@ function target(slot: Mount, above: boolean, flat: boolean) {
   const a = pitch(above), height=span(above), width=height*1.44;
   const depth = (h-center)*Math.sin(a)+z*Math.cos(a);
   const zoom = flat ? 1 : radius/(radius-depth);
-  const y = (h-center)*Math.cos(a)-z*Math.sin(a);
+  const y = (h-(flat ? softwareCenter(above) : center))*Math.cos(a)-z*Math.sin(a);
   return s.placed(50+100*x*zoom/width,50-100*y*zoom/height,
     91*size*zoom/width, 97*size*Math.cos(a+lean)*zoom/height);
 }
@@ -151,7 +156,7 @@ function SoftwareRoom({index,theme,overhead}:{index:number;theme:AreTheme;overhe
   const parts = useMemo<Piece[]>(() => {
     const draw: Drawing = b => { bookBase(b); interior(index).forEach(part => b.fit(part)); };
     return [{ draw:blank, x:50, y:50, scale:100/(1.44*span(overhead)), tilt:pitch(overhead)-.145,
-      swing:.082, children:[{draw,y:center}] }];
+      swing:.082, children:[{draw,y:softwareCenter(overhead)}] }];
   },[index,overhead]);
   return <div {...stylex.props(s.software)}><Projection pieces={parts} theme={theme} miniature /></div>;
 }
@@ -165,7 +170,23 @@ export function Stage({open,turnBy,hover,solved,...scene}:Props) {
   const book=useRef<HTMLDivElement>(null);
   const side=wallNumber(scene.turn);
   const flat=!supportsWebGL();
-  const fallback=<SoftwareRoom index={side} theme={scene.theme} overhead={scene.overhead} />;
+  const face = (software: boolean) => <>
+    <div {...stylex.props(s.light)} aria-hidden="true">
+      {software ? <SoftwareRoom index={side} theme={scene.theme} overhead={scene.overhead} /> :
+        <Canvas shadows={usesSoftwareDriver()?'basic':'percentage'} frameloop="demand" camera={{near:1,far:1300,position:[0,275,570]}}
+          dpr={usesSoftwareDriver() ? 1.2 : [1,1.8]} gl={{alpha:true,antialias:true,powerPreference:'high-performance'}}>
+          <Diorama {...scene} drag={drag} />
+        </Canvas>}
+    </div>
+    {benches[side].objects.map((id,i) => <button type="button" key={id} data-exhibit={id}
+      {...stylex.props(s.target,target(positions[side][i],scene.overhead,software))}
+      aria-label={exhibit(id).name} aria-description={solved.has(id)?'Resolvido':undefined}
+      onClick={e => { if (!e.detail || !start.current?.moved) open(id); }}
+      onPointerEnter={e => { if (e.pointerType==='mouse') hover(id); }}
+      onPointerLeave={() => hover('')} onFocus={() => hover(id)} onBlur={() => hover('')}>
+      {solved.has(id) && <span aria-hidden="true" {...stylex.props(s.solved)}>✓</span>}
+    </button>)}
+  </>;
   return <div {...stylex.props(s.turnArea)} role="group" aria-label="Bancada em três dimensões"
     onPointerDown={e => {
       if (!e.isPrimary || e.button!==0) return;
@@ -192,22 +213,7 @@ export function Stage({open,turnBy,hover,solved,...scene}:Props) {
     }}
     onPointerCancel={() => { start.current=null; setDrag(0); }}>
     <div {...stylex.props(s.stage)} ref={book}>
-    <div {...stylex.props(s.light)} aria-hidden="true">
-      <InstrumentBoundary fallback={fallback}>
-        {flat ? fallback : <Canvas shadows={usesSoftwareDriver()?'basic':'percentage'} frameloop="demand" camera={{near:1,far:1300,position:[0,275,570]}}
-          dpr={usesSoftwareDriver() ? 1.2 : [1,1.8]} gl={{alpha:true,antialias:true,powerPreference:'high-performance'}}>
-          <Diorama {...scene} drag={drag} />
-        </Canvas>}
-      </InstrumentBoundary>
-    </div>
-    {benches[side].objects.map((id,i) => <button type="button" key={id} data-exhibit={id}
-      {...stylex.props(s.target,target(positions[side][i],scene.overhead,flat))}
-      aria-label={exhibit(id).name} aria-description={solved.has(id)?'Resolvido':undefined}
-      onClick={e => { if (!e.detail || !start.current?.moved) open(id); }}
-      onPointerEnter={e => { if (e.pointerType==='mouse') hover(id); }}
-      onPointerLeave={() => hover('')} onFocus={() => hover(id)} onBlur={() => hover('')}>
-      {solved.has(id) && <span aria-hidden="true" {...stylex.props(s.solved)}>✓</span>}
-    </button>)}
+      {flat ? face(true) : <InstrumentBoundary fallback={face(true)}>{face(false)}</InstrumentBoundary>}
     </div>
   </div>;
 }
