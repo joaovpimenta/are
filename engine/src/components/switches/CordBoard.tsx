@@ -6,7 +6,8 @@ import type { AreTheme } from '../../theme';
 import { ActiveInstrument, Apparatus, Surface, useReducedInstrumentMotion } from '../hardware/Apparatus';
 import { art } from '../hardware/Art';
 import { useFeedback } from '../hardware/feedback';
-import { cordBoard, type HeldCord } from '../hardware/models/cordBoard';
+import { cordBoard } from '../hardware/models/cordBoard';
+import { layCords, type HeldCord } from '../hardware/models/cordSpans';
 
 type Props = {
   ends: readonly number[];
@@ -23,7 +24,8 @@ const print = stylex.keyframes({
 });
 const styles = stylex.create({
   board: { width: '100%', minWidth: 0 },
-  hole: { width: '15.2%', height: '15.2%', borderRadius: '50%', touchAction: 'none', cursor: 'grab', ':active': { cursor: 'grabbing' } },
+  hole: { width: '15.2%', height: '15.2%', zIndex: 2, borderRadius: '50%', touchAction: 'none', cursor: 'grab', ':active': { cursor: 'grabbing' } },
+  crossing: { width: '11%', height: '11%', zIndex: 1, borderRadius: '50%', cursor: 'help' },
   spare: { cursor: 'pointer', touchAction: 'manipulation' },
   numeral: { lineHeight: 1, color: 'var(--print-ink)', fontSize: '4.61cqw', fontWeight: 800, fontVariantNumeric: 'lining-nums' },
   plaque: { width: '60%', top: '89.7%', left: '50%', fontSize: '4.86cqw', color: 'var(--print-ink)', fontWeight: 800,
@@ -36,7 +38,7 @@ const styles = stylex.create({
 
 const names = ['vermelho', 'amarelo', 'turquesa', 'violeta', 'marfim'];
 type Grip = { id: number; from: number; x: number; y: number; moved: boolean; at: CordContact };
-type Warning = { message: string; blockedBy?: number };
+type Readout = { message: string; blockedBy?: number; under?: number; inspecting?: boolean };
 const caught = (k: number) => 'Sob o fio ' + names[k];
 const obstructed = (k: number) => 'Fio ' + names[k] + ' bloqueia';
 function gripPoint(e: PointerEvent<HTMLButtonElement>, grip: Grip) {
@@ -66,26 +68,28 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
   const still = useReducedInstrumentMotion();
   const sound = useFeedback();
   const [pin, setPin] = useState<HeldCord>();
-  const [warning, warn] = useState<Warning>();
+  const [readout, display] = useState<Readout>();
   const grip = useRef<Grip | null>(null);
   const suppressClick = useRef(false);
   const count = crossings(ends);
-  const blockedBy = warning?.blockedBy;
+  const { blockedBy, under } = readout ?? {};
   const near = pin && blockedBy === undefined ? nearest(pin) : undefined;
   const targets = useMemo(() => pin ? sockets.filter(n => !ends.includes(n) &&
     tracePlug(ends, pin.from, socketAt(n), pin).blockedBy === undefined) : [], [pin, ends]);
-  const pieces = useMemo(() => cordBoard(ends, { pin, near, blockedBy, targets }), [ends, pin, near, blockedBy, targets]);
+  const layout = useMemo(() => layCords(ends, pin), [ends, pin]);
+  const pieces = useMemo(() => cordBoard(ends, { pin, near, blockedBy, under, targets }, layout),
+    [ends, pin, near, blockedBy, under, targets, layout]);
   const clear = () => {
     grip.current = null;
     setPin(undefined);
-    warn(undefined);
+    display(undefined);
   };
   useEffect(() => {
     if (!active) clear();
   }, [active]);
 
-  function reject(message: string, blockedBy?: number) {
-    warn({ message, blockedBy });
+  function reject(message: string, blockedBy?: number, under?: number) {
+    display({ message, blockedBy, under });
     sound('reject');
   }
 
@@ -97,7 +101,7 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
     const stop = tracePlug(ends, from, socketAt(to), at).blockedBy;
     if (stop !== undefined) {
       // A drag has already pulsed at contact. Tapping uses the same barrier.
-      if (stop === at?.blockedBy) return warn({ message: obstructed(stop), blockedBy: stop });
+      if (stop === at?.blockedBy) return display({ message: obstructed(stop), blockedBy: stop });
       return reject(obstructed(stop), stop);
     }
     const next = movePlug(ends, from, to);
@@ -109,7 +113,13 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
 
   const countLabel = count === 1 ? '1 cruzamento' : count + ' cruzamentos';
   const guidance = targets.length ? 'Encaixe em ' + targets.join(' ou ') : 'Sem passagem';
-  return <section aria-label="Central telefônica" {...stylex.props(styles.board)}>
+  return <section aria-label="Central telefônica" {...stylex.props(styles.board)}
+    onKeyDown={e => {
+      if (e.key !== 'Escape' || !(pin || grip.current || readout)) return;
+      e.preventDefault();
+      if (grip.current) suppressClick.current = true;
+      clear();
+    }}>
     <Apparatus label="Mesa de cabos 3D">{flat =>
       <Surface flat={flat} pieces={pieces} theme={theme}>
         {sockets.map(n => {
@@ -130,6 +140,7 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
               if (index < 0 || (pin && pin.from !== n)) return;
               capturePointer(e.currentTarget, e.pointerId);
               grip.current = { from: n, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, at: jack };
+              if (trap !== undefined) reject(caught(trap), trap, index >> 1);
             }}
             onPointerMove={e => {
               const g = grip.current;
@@ -137,7 +148,7 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
               if (!g.moved) {
                 if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 5) return;
                 g.moved = true;
-                if (trap !== undefined) return reject(caught(trap), trap);
+                if (trap !== undefined) return;
                 sound('pin');
               }
               if (trap !== undefined) return;
@@ -145,7 +156,7 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
               const over = nearest(point);
               const goal = over && !ends.includes(over) ? socketAt(over) : point;
               const at = tracePlug(ends, n, goal, g.at);
-              if (at.blockedBy === undefined) warn(undefined);
+              if (at.blockedBy === undefined) display(undefined);
               else if (at.blockedBy !== g.at.blockedBy) reject(obstructed(at.blockedBy), at.blockedBy);
               g.at = at;
               setPin({ from: n, x: at.x, y: at.y });
@@ -164,17 +175,15 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
               if (grip.current || (e.detail && suppressClick.current)) return;
               if (pin) return place(pin.from, n);
               if (index < 0) return reject('Escolha um fio');
-              if (trap !== undefined) return reject(caught(trap), trap);
-              warn(undefined);
+              if (trap !== undefined) {
+                if (!e.detail) reject(caught(trap), trap, index >> 1);
+                return;
+              }
+              display(undefined);
               sound('pin');
               setPin({ from: n, ...jack });
             }}
             onKeyDown={e => {
-              if (e.key === 'Escape' && (pin || grip.current)) {
-                e.preventDefault();
-                clear();
-                return;
-              }
               const step = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1
                 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0;
               if (!step) return;
@@ -183,13 +192,27 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
               e.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-socket="' + next + '"]')?.focus();
             }} />;
         })}
+        {!pin && layout.crossings.map(({ over, under: lower, x, y }) => {
+          const shown = over === blockedBy && lower === under;
+          const top = names[over];
+          const message = top[0].toUpperCase() + top.slice(1) + ' sobre ' + names[lower];
+          return <button key={over + '-' + lower} type="button"
+            {...stylex.props(art.control, art.center, art.mark(x, y), styles.crossing)}
+            aria-label={'Cruzamento dos fios ' + names[lower] + ' e ' + top} aria-pressed={shown}
+            aria-description={message}
+            onClick={() => {
+              if (grip.current) return;
+              sound('pin');
+              display(shown && readout?.inspecting ? undefined : { message, blockedBy: over, under: lower, inspecting: true });
+            }} />;
+        })}
         {sockets.map(n => {
           const { x, y } = socketAt(n, 37.35);
           return <span key={n} aria-hidden="true" {...stylex.props(art.center, styles.numeral,
             art.mark(x - .08, y + .22 - (y - 50) * .01))}>{n}</span>;
         })}
-        {count > 0 && <output aria-live="polite" {...stylex.props(art.center, styles.plaque, !!warning && styles.alert)}>
-          {warning?.message ?? (pin ? guidance : countLabel)}
+        {count > 0 && <output aria-live="polite" {...stylex.props(art.center, styles.plaque, !!readout && styles.alert)}>
+          {readout?.message ?? (pin ? guidance : countLabel)}
         </output>}
         {!count && <button type="button" {...stylex.props(art.control, art.center, styles.plaque, styles.ticket, !flat && !still && styles.feed)}
           aria-label={onRead ? 'Levar a fita ao decodificador. ' + ticket : ticket} disabled={!onRead}

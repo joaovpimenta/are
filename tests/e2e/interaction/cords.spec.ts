@@ -89,6 +89,61 @@ test('The tape takes its combination to the drums and survives a trip through th
   await expect(socket(page, 5)).toHaveAccessibleName(/livre$/);
 });
 
+test('The violet overpass can be read directly without disconnecting either cord', async ({ page }) => {
+  await page.goto('/lab/switches/');
+  const board = page.getByRole('region', { name: 'Central telefônica' });
+  await board.locator('canvas[data-scene-ready]').waitFor();
+  await board.evaluate(e => e.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const crossings = board.getByRole('button', { name: /^Cruzamento dos fios/ });
+  await expect(crossings).toHaveCount(7);
+  const missed = await crossings.evaluateAll(controls => controls.filter(control => {
+    const box = control.getBoundingClientRect();
+    return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2) !== control;
+  }).map(b => b.getAttribute('aria-label')));
+  expect(missed).toEqual([]);
+  for (const n of [10, 6, 3, 7]) await socket(page, n).press('Space');
+  await expect(crossings).toHaveCount(3);
+  const overlap = board.getByRole('button', { name: 'Cruzamento dos fios turquesa e violeta' });
+  const { x, y } = await center(overlap);
+  if (process.env.ARE_HAS_TOUCH === '1') await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  await expect(board.getByText('Violeta sobre turquesa')).toBeVisible();
+  await expect(overlap).toHaveAttribute('aria-pressed', 'true');
+  await overlap.press('Escape');
+  await expect(board.getByText('3 cruzamentos')).toBeVisible();
+  await socket(page, 12).dragTo(socket(page, 10));
+  await expect(board.getByText('Sob o fio violeta')).toBeVisible();
+  await expect(socket(page, 10)).toHaveAccessibleName(/livre$/);
+  await expect(socket(page, 9)).toHaveAccessibleName(/outra ponta em 12$/);
+  await expect(socket(page, 11)).toHaveAccessibleName(/outra ponta em 5$/);
+  await socket(page, 12).press('Escape');
+  await expect(board.getByText('3 cruzamentos')).toBeVisible();
+  await socket(page, 12).press('Enter');
+  await expect(board.getByText('Sob o fio violeta')).toBeVisible();
+  await expect(overlap).toHaveAttribute('aria-pressed', 'true');
+  await overlap.press('Space');
+  await expect(board.getByText('Violeta sobre turquesa')).toBeVisible();
+  // Escape also works after focus leaves the inspected crossing.
+  await socket(page, 12).press('Escape');
+  await expect(overlap).toHaveAttribute('aria-pressed', 'false');
+  await expect(board.getByText('3 cruzamentos')).toBeVisible();
+  await expect(socket(page, 12)).toBeFocused();
+
+  // Cancelling a grip before release must suppress its synthetic click.
+  const free = socket(page, 1);
+  await free.focus();
+  const point = await center(free);
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(free).toHaveAttribute('aria-pressed', 'false');
+  await expect(board.getByText('3 cruzamentos')).toBeVisible();
+  for (const n of [1, 3, 5, 10]) await socket(page, n).press('Space');
+  await expect(crossings).toHaveCount(0);
+  await expect(read(page)).toBeVisible();
+});
+
 test('Uncross leads on the phone, then open the decoder from the released tape inside the room', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium' || process.env.ARE_HAS_TOUCH !== '1', 'Chromium native touch input');
   await page.goto('/lab/sala/');

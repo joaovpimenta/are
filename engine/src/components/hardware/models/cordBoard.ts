@@ -1,9 +1,9 @@
-import { crossings, initialCords, socketAt, sockets, type CordPoint } from '../../../mechanisms/cords';
+import { crossings, initialCords, socketAt, sockets } from '../../../mechanisms/cords';
+import { cloth, enamel, metal, tau, type Drawing, type Piece } from '../Workshop';
+import { braid, layCords, type HeldCord } from './cordSpans';
 import { inscribe } from './inscriptions';
-import { cloth, enamel, metal, tau, type Drawing, type Piece, type Point } from '../Workshop';
 
-export type HeldCord = CordPoint & { from: number };
-type Movement = { pin?: HeldCord; near?: number; blockedBy?: number; targets?: readonly number[] };
+type Movement = { pin?: HeldCord; near?: number; blockedBy?: number; under?: number; targets?: readonly number[] };
 
 const field = cloth('#173830');
 const bone = enamel('#f8e4b5');
@@ -102,56 +102,14 @@ const collar: Drawing = b => {
   for (const x of [-5.6, 5.6]) b.block(x, 0, 8.59, 1.6, 2.84, .9, b.brass, .56, .2);
 };
 
-// Every lead clears the layer below it. A short sleeve at each end bends
-// down to the jack. The plan view remains a chord even as it rises in depth.
-function lead(a: CordPoint, b: CordPoint, h: number, k: number): Drawing {
-  const length = Math.hypot(b.x - a.x, b.y - a.y);
-  const sheath = cloth(hues[k]);
-  return shop => {
-    if (length < .2) return;
-    const arch = 4.76 + k * 3.08;
-    const point = (t: number, z: number): Point => [a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, z];
-    const edge = Math.min(.36, 10 / length);
-    const start = point(0, 5.4 + h), finish = point(1, 5.4);
-    const left = point(edge, arch + h * .7), right = point(1 - edge, arch);
-    shop.curve(start, point(edge * .59, start[2]), left, 1.49, sheath, 9);
-    shop.curve(left, point(.5, arch + 1.82 + h * .5), right, 1.49, sheath, 14);
-    shop.curve(right, point(1 - edge * .59, 5.4), finish, 1.49, sheath, 9);
-    if (length < 14) return;
-    for (const t of [0, 1]) {
-      const end = t ? finish : start;
-      const u = t ? right : left;
-      const sleeve = (r: number) => point(t ? 1 - r / length : r / length, end[2] + (u[2] - end[2]) * (r / (edge * length)) ** 2 * .74);
-      shop.rod(sleeve(3.15), sleeve(5.3), 1.87, shop.black);
-      shop.rod(sleeve(4.58), sleeve(5.11), 1.91, shop.brass);
-    }
-  };
-}
-
-// Cache the fixed spans by their two jacks, never the continuous drag samples.
-// Moving one end then rebuilds only that cord, including on the CPU renderer.
-const spans = new Map<number, Drawing>();
-function span(k: number, a: number, b: number) {
-  const key = k * 144 + (a - 1) * 12 + b - 1;
-  let draw = spans.get(key);
-  if (!draw) spans.set(key, draw = lead(socketAt(a), socketAt(b), 0, k));
-  return draw;
-}
-
-export function cordBoard(ends: readonly number[] = initialCords, { pin, near, blockedBy, targets }: Movement = {}): Piece[] {
+export function cordBoard(ends: readonly number[] = initialCords,
+  { pin, near, blockedBy, under, targets }: Movement = {}, layout = layCords(ends, pin)): Piece[] {
   const parts: Piece[] = [{ draw: casework },
     { draw: ticket, y: 85, z: 1.74, tilt: crossings(ends) ? Math.PI / 2 : 0, speed: 13 }];
-  for (let i = 0; i < ends.length; i += 2) {
-    const k = i / 2;
-    const grabbed = ends[i] === pin?.from || ends[i + 1] === pin?.from;
-    const a = ends[i + 1] === pin?.from ? ends[i + 1] : ends[i];
-    const b = a === ends[i] ? ends[i + 1] : ends[i];
-    const left = grabbed && pin ? pin : socketAt(a);
-    const right = socketAt(b);
-    const h = grabbed ? 7.5 : 0;
-    parts.push({ draw: grabbed ? lead(left, right, h, k) : span(k, a, b) },
-      { draw: plugs[k], x: left.x, y: left.y, z: h, speed: 0 },
-      { draw: plugs[k], ...right, speed: 0 });
+  for (const [k, span] of layout.spans.entries()) {
+    parts.push({ draw: braid(span, hues[k], k, blockedBy, under) },
+      { draw: plugs[k], x: span.a.x, y: span.a.y, z: span.lift, speed: 0 },
+      { draw: plugs[k], x: span.b.x, y: span.b.y, speed: 0 });
   }
   if (pin) {
     parts.push({ draw: lifted, ...socketAt(pin.from), speed: 0 });

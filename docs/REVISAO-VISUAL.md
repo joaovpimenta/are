@@ -16,6 +16,10 @@ O carretel do registro ficou preso nos fios da central. Cada ponto no plugue tam
 
 A [mesa de pinos da HD SofT](https://hdsoft.fi/en/games/untangle-game/) orientou o gesto de mover uma extremidade por vez. O [Untangle de Simon Tatham](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/java/untangle.html) orientou a condição de vitória. No ARE, os cabos estão sempre conectados e todos os encaixes formam um círculo. Duas linhas se cruzam quando as quatro pontas aparecem alternadas no aro. A ordem em profundidade define qual cabo está preso. Ao tocar num cabo coberto, os aros destacam as pontas do fio que o prende. O plugue para ao tocar outro cabo. Uma lingueta de latão cobre as tomadas livres sem passagem. A regra é a mesma para arrasto, toque e teclado.
 
+A curva de cada fio parte do plugue em direção ao carretel. Em cada cruzamento, a malha de cima se arqueia e a de baixo fica na sombra. A altura é calculada novamente durante o arrasto. Toque no encontro ou use Tab e Espaço para ler a ordem na placa sem mexer nas tomadas. Puxar a ponta presa realça o mesmo ponto e os dois terminais do fio que a segura.
+
+Com o marfim em 6 e 7, o fio violeta passa sobre o turquesa perto da tomada 11 e sobre o vermelho no centro. O [teste de projeção](../engine/src/components/hardware/models/cordBoard.test.ts) compara a área comum das malhas com o que aparece na imagem final nos dois temas. O [teste de interação](../tests/e2e/interaction/cords.spec.ts) verifica se o toque no encontro e a tentativa de puxar o plugue 12 mostram a mesma ordem.
+
 Na montagem inicial, os dois plugues marfim estão livres. Leve 10 para 6, 3 para 7, 1 para 3 e 5 para 10. Outra saída é mover 3 para 7, 1 para 3, 11 para 6 e 7 para 11. Depois da primeira jogada da primeira solução, 3 para 10 fica bloqueado. Esse movimento tentaria trocar dois cruzamentos por outros dois. A fita aparece ao zerar os cruzamentos, qualquer que seja a sequência. Toque nela para abrir os cilindros com a indicação de Vale. Volte pelo índice para conferir a disposição final. O reinício do Lab restaura a posição inicial. Aventuras que usam chaves booleanas continuam podendo importar `SwitchGroup`.
 
 ## O que veio da referência
@@ -101,7 +105,7 @@ Na vista de cima, as teclas da calculadora perdiam os algarismos ao fechar o exa
 | Rádio | Deslizar sobre a grade ou a escala mantém a agulha no lugar. Passe pela estação sem soltar a manopla, saia da faixa e volte. A espera começa quando o botão para dentro da faixa. | [Receptor](../tests/e2e/interaction/receiver.spec.ts) |
 | Calculadora | O 9 tem a mesma cor das outras oito teclas. O C vermelho limpa a fita. Puxe a alavanca e recue antes de soltar. Complete o curso para registrar a operação uma única vez. | [Calculadora](../tests/e2e/interaction/adding-machine.spec.ts) |
 | Sinetes | Compare o brasão no cabo com o relevo na cera. Arraste para o próximo círculo do papel. Escape cancela a pega. Errar a ordem permite tentar novamente. | [Sinetes](../tests/e2e/interaction/seals.spec.ts) |
-| Central telefônica | Tente puxar o fio de baixo. Depois mova o plugue 10 para 6 e tente levar o 3 até o 10. O fio vermelho barra o caminho. Desfaça os cruzamentos e abra o decodificador pela fita. | [Fios](../tests/e2e/interaction/cords.spec.ts) |
+| Central telefônica | Toque no encontro de dois fios e confira qual está por baixo. Depois mova o plugue 10 para 6 e tente levar o 3 até o 10. O fio vermelho barra o caminho. Desfaça os cruzamentos e abra o decodificador pela fita. | [Fios](../tests/e2e/interaction/cords.spec.ts) |
 
 ## Conferência
 

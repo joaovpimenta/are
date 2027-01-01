@@ -95,10 +95,10 @@ export const LAB_ENTRIES: readonly LabEntry[] = [
     artifact: 'Central telefônica',
     family: 'Espacial',
     description: 'Os cabos enroscados travaram o carretel do registro. Separe as linhas para soltar a fita da operadora.',
-    instruction: 'Solte a fita da central. Comece pelo fio de cima e leve uma ponta a uma tomada livre sem cruzar outro fio.',
+    instruction: 'Toque nos cruzamentos e procure um fio que passe sempre por cima. Leve uma ponta dele a uma tomada livre.',
     solution: 'A partir do início, mova 10 para 6, 3 para 7, 1 para 3 e 5 para 10. Há outras soluções.',
-    hints: ['Os pontos unem os pares. Veja qual fio passa por cima dos outros.', 'O aro claro mostra onde o plugue cabe. Um fio esticado fecha o caminho até a outra tomada.', 'O fio marfim está por cima. Leve o plugue 10 até a tomada 6.'],
-    accessibility: 'Toque na ponta e depois em uma tomada acessível. As setas e a barra de espaço fazem o mesmo. A placa indica qual fio bloqueia a passagem. Esc cancela a escolha.',
+    hints: ['Cada par de plugues tem o mesmo número de pontos. O fio de cima faz um arco e deixa o de baixo na sombra.', 'O aro claro mostra onde o plugue cabe. Um fio esticado fecha o caminho até a outra tomada.', 'O fio marfim está por cima. Leve o plugue 10 até a tomada 6.'],
+    accessibility: 'Toque na ponta e depois em uma tomada acessível. As setas e a barra de espaço fazem o mesmo. Os cruzamentos também recebem foco. A placa indica qual fio bloqueia a passagem. Esc cancela a escolha.',
   },
   {
     id: 'reveal',

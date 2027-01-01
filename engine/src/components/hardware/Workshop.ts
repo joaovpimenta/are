@@ -262,6 +262,31 @@ export class Workshop {
     }
   }
 
+  // A continuous tube for a run that bends in depth. Adjacent rings share
+  // vertices, so a tight bend has no gaps or exposed cylinder caps.
+  tube(rings: { point: Point; radius: number; light: number }[], finish: Finish) {
+    const [r, g, b, kind] = coat(finish);
+    const count = this.miniature ? 6 : this.compact ? 10 : 14;
+    const axis = new Vector3(), u = new Vector3(), v = new Vector3();
+    let previous = 0;
+    for (let i = 0; i < rings.length; i++) {
+      const { point: [x, y, z], radius, light } = rings[i];
+      const from = rings[Math.max(0, i - 1)].point, to = rings[Math.min(i + 1, rings.length - 1)].point;
+      axis.set(to[0] - from[0], to[1] - from[1], to[2] - from[2]).normalize();
+      u.set(-axis.y, axis.x, 0).normalize();
+      v.crossVectors(axis, u);
+      const c: Color = [r * light, g * light, b * light, kind];
+      const start = this.vertices.length / 3;
+      for (let j = 0; j < count; j++) {
+        const cos = Math.cos(circle(j,count)), sin = Math.sin(circle(j,count));
+        const nx = u.x*cos + v.x*sin, ny = u.y*cos + v.y*sin, nz = v.z*sin;
+        this.vertex(x+radius*nx, y+radius*ny, z+radius*nz, nx, ny, nz, c);
+      }
+      if (i) this.strip(previous, count);
+      previous = start;
+    }
+  }
+
   screw(x: number, y: number, z: number, radius = 1.25, finish = this.brass) {
     this.disk(x,y,z-0.18,radius*1.13,0.3,this.recess,0.1,16);
     this.disk(x,y,z+0.16,radius,0.4,finish,radius*0.28,20);
