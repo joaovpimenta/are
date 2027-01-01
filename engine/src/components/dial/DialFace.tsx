@@ -28,11 +28,17 @@ export function useDial(props: DialProps) {
   const reverse = useRef(false);
   useLayoutEffect(() => { current.current = value; }, [value]);
 
-  function select(next: number) {
-    if (disabled || next === current.current) return;
-    current.current = next;
-    onChange(next);
-    sound('tooth', !onCommit && next === target);
+  function select(next: number, release = false) {
+    if (disabled) return;
+    const registering = release && onCommit;
+    if (next !== current.current) {
+      current.current = next;
+      onChange(next);
+      // On release the tumbler or bolt supplies the impact. Two vibrate()
+      // calls on the same tick would cut off the first one.
+      sound('tooth', !onCommit && next === target, registering ? false : undefined);
+    }
+    if (registering) registering(next);
   }
 
   function start(x: number, y: number) {
@@ -44,8 +50,7 @@ export function useDial(props: DialProps) {
   function point(x: number, y: number, release = false) {
     if (disabled || Math.hypot(x, y) <= 0.13) return;
     const end = reverse.current ? -1 : 1;
-    select(dialValueFromClockPoint(x * end, y * end, { min, max }));
-    if (release) onCommit?.(current.current);
+    select(dialValueFromClockPoint(x * end, y * end, { min, max }), release);
   }
 
   function step(delta: number) {
@@ -89,7 +94,7 @@ function Handle({ movement }: { movement: Movement }) {
 }
 
 export function DialFace({ movement, flat }: { movement: Movement; flat: boolean }) {
-  const { min, max, value, disabled, step, select, onCommit, digits = [], open } = movement;
+  const { min, max, value, disabled, step, select, digits = [], open } = movement;
   const count = max - min + 1;
   const visible = useContext(ActiveInstrument);
   const ring = useRef<HTMLDivElement>(null);
@@ -123,7 +128,7 @@ export function DialFace({ movement, flat }: { movement: Movement; flat: boolean
         const active = n === value;
         return <button key={n} type="button" aria-label={'Girar para ' + n} aria-pressed={active} disabled={disabled}
           {...stylex.props(art.control, art.center, art.mark(48.65 + 28.1*Math.sin(angle),50.55 - 27.85*Math.cos(angle)), s.notch, active && s.selected)}
-          onClick={() => { select(n); onCommit?.(n); }}>{n}</button>;
+          onClick={() => select(n, true)}>{n}</button>;
       })}
       <div role="status" aria-label="Combinação registrada">
         {[-9,0,9].map((x,i) => <span key={x} {...stylex.props(art.center, art.mark(48.65+x,91.35),s.tumbler)}>{digits[i] ?? '·'}</span>)}

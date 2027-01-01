@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { capturePointer } from '../../input/pointerCapture';
 import { defaultTheme, type AreTheme } from '../../theme';
 import { Apparatus, Projection, Surface } from './Apparatus';
+import { pulse } from './haptics';
 import { evidence, type Artifact } from './models/evidence';
 import type { Piece } from './Workshop';
 
@@ -26,7 +27,13 @@ const pivot = () => {};
 export function Study({ name, theme }: { name: Artifact; theme: AreTheme }) {
   const [angle, setAngle] = useState(0);
   const start = useRef<{ pointer: number; x: number; angle: number } | null>(null);
-  const rotate = (a: number) => setAngle(Math.max(-1.35,Math.min(1.35,a)));
+  const rotate = (a: number) => {
+    const next = Math.max(-1.35, Math.min(1.35, a));
+    if (angle === next) return;
+    if (Math.abs(next) === 1.35) pulse('tooth');
+    else if (angle && angle * next <= 0) pulse('seat');
+    setAngle(next);
+  };
   const pieces = evidence(name).map(p => ({...p,x:(p.x??0)-50,y:(p.y??0)-50}));
   return <div {...stylex.props(styles.inspect)} tabIndex={0} aria-label="Girar objeto" role="slider"
     aria-valuemin={-77} aria-valuemax={77} aria-valuenow={Math.round(angle*180/Math.PI)}

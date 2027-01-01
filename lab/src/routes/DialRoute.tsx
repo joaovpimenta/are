@@ -1,5 +1,6 @@
 import { SafeDial } from '@are/engine/components/dial/SafeDial';
 import { useFeedback } from '@are/engine/components/hardware/feedback';
+import { pulse } from '@are/engine/components/hardware/haptics';
 import { useEffect, useState } from 'react';
 import { MechanismPage } from '../harness/MechanismPage';
 import type { LabRouteProps } from '../model';
@@ -21,7 +22,7 @@ export function DialRoute({ entry, theme, reducedMotion, session }: LabRouteProp
     if (next.length === combination.length) {
       if (combination.every((digit,i) => digit === next[i])) sound('lever', true);
       else sound('reject');
-    }
+    } else pulse('seat');
   };
   const instruction = solved ? 'O ferrolho cedeu. Há uma chave sobre a carta lacrada.'
     : full ? 'O cofre continua fechado. Gire para começar outra combinação.' : entry.instruction;

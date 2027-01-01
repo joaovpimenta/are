@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { book, Icon } from '@are/engine/components/folio/Book';
+import { HapticSetting } from '@are/engine/components/folio/HapticSetting';
 import { MechanismIndex } from './Overview';
 import type { ReactNode } from 'react';
 import type { AdventureSessionSnapshot } from '@are/engine/session/adventureSession';
@@ -64,6 +65,7 @@ export function LabHarness({
           <button {...stylex.props(book.bare, labStyles.tool, reducedMotion && book.lit)} type="button" title={'Movimento ' + motion} aria-label={'Movimento ' + motion} aria-pressed={reducedMotion} onClick={onToggleReducedMotion}>
             <Icon name="motion" /><span {...stylex.props(labStyles.toolText)}>Movimento {motion}</span>
           </button>
+          <HapticSetting compact />
           <button {...stylex.props(book.bare, labStyles.tool)} type="button" title="Resetar sessão" aria-label="Resetar sessão" onClick={onReset}>
             <Icon name="reset" /><span {...stylex.props(labStyles.toolText)}>Resetar sessão</span>
           </button>

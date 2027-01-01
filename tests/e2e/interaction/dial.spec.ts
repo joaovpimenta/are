@@ -1,7 +1,8 @@
+import { hapticPatterns as cue } from '../../../engine/src/components/hardware/haptics';
 import { expect, test } from '../fixtures';
 
 for (const plain of [false, true]) {
-  test('Dial uses one sound and pulse per detent' + (plain ? ' without WebGL' : ' in 3D'), async ({ page, browserName }) => {
+  test('Dial distinguishes a detent, a repeated digit and the final bolt' + (plain ? ' without WebGL' : ' in 3D'), async ({ page, browserName }) => {
     await page.setViewportSize({ width: 320, height: 696 });
     await page.addInitScript((fallback) => {
       if (fallback) Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined });
@@ -34,7 +35,7 @@ for (const plain of [false, true]) {
     };
     await turn(2);
     await turn(2);
-    expect(await probe()).toEqual({ pulses: [], impacts: [] });
+    expect(await probe()).toEqual({ pulses: [cue.seat, cue.seat], impacts: [] });
     await expect(ring.getByLabel('Combinação registrada')).toHaveText('22·');
     await page.getByRole('button', { name: 'Resetar sessão' }).click();
     await turn(7);
@@ -51,7 +52,7 @@ for (const plain of [false, true]) {
       expect(cropped, 'the open door should fit inside the viewport').toBe(false);
     }
     const { pulses, impacts } = await probe();
-    expect(pulses).toEqual([10, 10, 10, [18, 55, 32]]);
+    expect(pulses).toEqual([cue.seat, cue.seat, cue.seat, cue.seat, cue.success]);
     // On Chromium inspect the actual Web Audio sample buffers and bolt timing.
     if (browserName === 'chromium') {
       expect(impacts).toHaveLength(5);
@@ -60,6 +61,10 @@ for (const plain of [false, true]) {
     await page.getByRole('button', { name: 'Resetar sessão' }).click();
     await expect(ring.locator('output')).toHaveText('02');
     expect(await probe()).toEqual({ pulses, impacts });
+    await ring.getByRole('button', { name: 'Girar para 2' }).press('ArrowRight');
+    await page.keyboard.press('ArrowLeft');
+    await expect(ring.getByLabel('Combinação registrada')).toHaveText('···');
+    expect((await probe()).pulses).toEqual([...pulses, cue.tooth, cue.tooth]);
   });
 }
 

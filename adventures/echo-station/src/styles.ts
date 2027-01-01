@@ -14,6 +14,7 @@ export const echoStyles = stylex.create({
   title: { margin: 0, color: 'var(--object-accent)', fontSize: 'clamp(42px, 6vw, 58px)' },
   actions: { display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 16, paddingInline: 5 },
+  galleryDetail: { '@media (max-width: 410px)': { display: 'none' } },
   button: { minWidth: 48, minHeight: 48, paddingInline: 12 },
   primary: { width: 'min(100%, 340px)' },
   sceneHeader: { display: 'grid', justifyItems: 'center', gap: 7, textAlign: 'center', marginBlock: '22px 18px', textWrap: 'balance' },

@@ -1,6 +1,7 @@
 import { ActiveInstrument } from '../hardware/Apparatus';
 import { art } from '../hardware/Art';
 import { useFeedback } from '../hardware/feedback';
+import { pulse } from '../hardware/haptics';
 import * as stylex from '@stylexjs/stylex';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { headingFromOrientation, isCompassDirection, isHeadingAligned } from '../../input/deviceCompass';
@@ -8,6 +9,7 @@ import { matchesLockInput, type LockDefinition, type LockValue } from '../../mec
 import type { AreTheme } from '../../theme';
 import { toObjectThemeStyle } from '../../theme';
 import { LockObject3D, type LockVisualStatus } from './LockObject3D';
+import { sensorInView } from './sensors';
 
 type LockPanelProps = {
   definition: LockDefinition;
@@ -59,6 +61,7 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
   const visible = useContext(ActiveInstrument);
   const sound = useFeedback();
   const locationRequest = useRef(0);
+  const panel = useRef<HTMLDivElement>(null);
   const [heading, setHeading] = useState<number | null>(null);
   const [text, setText] = useState('');
   const [secondaryText, setSecondaryText] = useState('');
@@ -73,6 +76,12 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
   const variables = toObjectThemeStyle(theme);
   const options = useMemo(() => definition.options ?? defaultOptions[definition.kind] ?? [], [definition]);
   const isGeolocation = definition.kind === 'virtual-geolocation' || definition.kind === 'real-geolocation';
+  const compassSolution = useMemo(
+    () => definition.kind === 'compass' && Array.isArray(definition.solution)
+      ? definition.solution.filter((value): value is string => typeof value === 'string' && isCompassDirection(value))
+      : [],
+    [definition],
+  );
 
   const clear = () => {
     setText(''); setSecondaryText(''); setSequence([]); setCoordinates(''); setStatus('pending');
@@ -89,48 +98,68 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
     onActive?.();
   };
 
+  const edit = (previous: string, value: string, update: (value: string) => void) => {
+    if (status === 'solved' || previous === value) return;
+    const strike = definition.kind === 'numeric' ? 'key' : 'type';
+    sound('key', false, value.length < previous.length ? 'release' : strike);
+    update(value);
+    markActive();
+  };
+
+  const erase = () => {
+    if (status === 'solved') return;
+    // The numeric clear key already gives feedback at the adding machine.
+    if (definition.kind === 'musical') pulse('clear');
+    else if (definition.kind !== 'numeric') sound('paper', false, 'clear');
+    clear();
+  };
+
   const choose = (value: string) => {
     if (status === 'solved') return;
-    if (definition.kind === 'musical') {
+    const { kind, solution } = definition;
+    if (kind === 'musical') {
+      // Keep the hammer's audio. The verdict replaces the last key's pulse.
       const next = status === 'error' ? [value] : [...sequence, value];
       setSequence(next);
       if (matchesLockInput(definition, next)) {
+        pulse('success');
         setStatus('solved'); setMessage('Cadeado aberto. A melodia está completa.'); onSolved?.();
-      } else if (next.length >= definition.solution.length) {
+      } else if (next.length >= solution.length) {
+        pulse('reject');
         setStatus('error'); setMessage('A melodia não confere. Toque a primeira nota para recomeçar.'); onError?.();
       } else {
+        pulse('note');
         setStatus('active'); setMessage(next.join(' · ')); onActive?.();
       }
       return;
     }
-    if ((definition.kind === 'pattern' || definition.kind === 'ordered-switches') && sequence.includes(value)) return;
-    if (definition.kind === 'compass' && Array.isArray(definition.solution) && sequence.length >= definition.solution.length) return;
-    if (definition.kind !== 'numeric') {
-      sound(definition.kind === 'colors' || definition.kind === 'grid-4x4' ? 'glass'
-        : definition.kind.includes('switches') ? 'lever' : 'pin');
-    }
-    markActive();
-    if (definition.kind === 'numeric') {
+    if (kind === 'numeric') {
+      markActive();
       setText((current) => current + value);
       return;
     }
-    if (definition.kind === 'switches' || definition.kind === 'grid-4x4' || definition.kind === 'grid-5x5') {
-      setSequence((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
-      return;
+    const unique = kind === 'pattern' || kind === 'ordered-switches';
+    if (unique && sequence.includes(value)) return;
+    if (kind === 'compass' && Array.isArray(solution) && sequence.length >= solution.length) return;
+    const toggle = kind === 'switches' || kind === 'grid-4x4' || kind === 'grid-5x5';
+    const release = toggle && sequence.includes(value);
+    if (kind === 'compass') {
+      // The last bearing waits for the cancellable validation below.
+      if (sensorInView(panel.current)) sound('pin', false, sequence.length + 1 === compassSolution.length ? false : 'compass');
+    } else {
+      const action = kind === 'colors' || kind === 'grid-4x4' ? 'glass'
+        : kind === 'switches' || kind === 'ordered-switches' ? 'lever' : 'pin';
+      const contact = kind === 'grid-5x5' ? 'stamp' : kind === 'direction' ? 'compass' : action;
+      sound(action, false, release ? 'release' : contact);
     }
-    if (definition.kind === 'pattern' || definition.kind === 'ordered-switches') {
-      setSequence((current) => current.includes(value) ? current : [...current, value]);
-      return;
-    }
-    setSequence((current) => [...current, value]);
+    markActive();
+    setSequence(current => {
+      if (unique && current.includes(value)) return current;
+      if (toggle && current.includes(value)) return current.filter(item => item !== value);
+      return [...current, value];
+    });
   };
 
-  const compassSolution = useMemo(
-    () => definition.kind === 'compass' && Array.isArray(definition.solution)
-      ? definition.solution.filter((value): value is string => typeof value === 'string' && isCompassDirection(value))
-      : [],
-    [definition],
-  );
   const compassTarget = compassSolution[sequence.length];
   currentStatus.current = status;
   currentCompassTarget.current = compassTarget;
@@ -181,55 +210,64 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
 
   const submit = () => {
     if (status === 'solved') return;
+    const signal = visible && (definition.kind !== 'compass' || sensorInView(panel.current));
     if (matchesLockInput(definition, inputValue())) {
-      sound('stamp', true);
+      locationRequest.current++;
+      if (signal) sound('stamp', true);
       setStatus('solved'); setMessage('Cadeado aberto. Solução confirmada.'); onSolved?.();
     } else {
-      sound('reject');
+      if (signal) sound('reject');
       setStatus('error'); setMessage('Combinação incorreta. Confira a entrada e tente novamente.'); onError?.();
     }
   };
 
   const chooseVirtualPoint = (horizontal: number, vertical: number) => {
     if (status === 'solved' || !definition.location) return;
-    sound('pin');
     const latitude = definition.location.latitude + (0.5 - vertical) * 0.04;
     const longitude = definition.location.longitude + (horizontal - 0.5) * 0.04;
-    setCoordinates(`${latitude.toFixed(5)},${longitude.toFixed(5)}`);
+    const point = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+    if (point === coordinates && status === 'active') return;
+    sound('pin');
+    setCoordinates(point);
     markActive();
   };
 
   const selectTestLocation = () => {
     if (!definition.allowLocationSimulation || !definition.location || status === 'solved') return;
     locationRequest.current++;
-    sound('pin');
+    sound('pin', false, 'seat');
     setCoordinates(`${definition.location.latitude},${definition.location.longitude}`);
     markActive();
   };
 
   const readDeviceLocation = () => {
-    if (!navigator.geolocation || status === 'solved') {
+    if (status === 'solved') return;
+    if (!navigator.geolocation) {
+      pulse('reject');
       setStatus('error'); setMessage('Geolocalização indisponível neste dispositivo.'); onError?.(); return;
     }
     markActive();
     setMessage('Consultando o GPS do dispositivo…');
     const request = ++locationRequest.current;
-    sound('lever');
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    // Keep the lever sound on press and reserve a single pulse for the result.
+    sound('lever', false, false);
+    const failed = () => {
+      if (request !== locationRequest.current) return;
+      if (sensorInView(panel.current)) sound('reject');
+      setStatus('error');
+      setMessage('Não foi possível obter a localização. Verifique a permissão do navegador.');
+      onError?.();
+    };
+    try {
+      navigator.geolocation.getCurrentPosition(position => {
         if (request !== locationRequest.current) return;
+        if (sensorInView(panel.current)) pulse('seat');
         setCoordinates(`${position.coords.latitude},${position.coords.longitude}`);
         setMessage(`Posição recebida com precisão de ${Math.round(position.coords.accuracy)} m.`);
-      },
-      () => {
-        if (request !== locationRequest.current) return;
-        sound('reject');
-        setStatus('error');
-        setMessage('Não foi possível obter a localização. Verifique a permissão do navegador.');
-        onError?.();
-      },
-      { enableHighAccuracy: true, timeout: 10_000 },
-    );
+      }, failed, { enableHighAccuracy: true, timeout: 10_000 });
+    } catch {
+      failed();
+    }
   };
 
   const validate = useRef(submit);
@@ -252,17 +290,17 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
     options={options}
     reducedMotion={reducedMotion}
     onChoose={choose}
-    onTextChange={(value) => { markActive(); sound('key'); setText(value); }}
-    onSecondaryTextChange={(value) => { markActive(); sound('key'); setSecondaryText(value); }}
+    onTextChange={value => edit(text, value, setText)}
+    onSecondaryTextChange={value => edit(secondaryText, value, setSecondaryText)}
     onSubmit={submit}
-    onClear={() => { if (definition.kind !== 'numeric' && definition.kind !== 'musical') sound('paper'); clear(); }}
+    onClear={erase}
     onVirtualPoint={chooseVirtualPoint}
     onReadDeviceLocation={readDeviceLocation}
     onSelectTestLocation={selectTestLocation}
   />;
 
   return (
-    <div {...stylex.props(styles.shell)} style={variables} data-lock-state={status} role="group" aria-label={title ?? labels[definition.kind]}>
+    <div ref={panel} {...stylex.props(styles.shell)} style={variables} data-lock-state={status} role="group" aria-label={title ?? labels[definition.kind]}>
       {object}
       {options.length > 0 && <div {...stylex.props(art.hidden)} aria-label="Entrada atual" aria-live="polite">
         {sequence.length ? sequence.map((item, i) => <span key={i}>{item}</span>) : 'Nenhuma posição selecionada.'}

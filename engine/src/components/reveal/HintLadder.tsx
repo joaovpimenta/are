@@ -36,7 +36,7 @@ function HintSteps({ hints, solution, theme, heading: Heading = 'h3' }: HintLadd
         <button {...stylex.props(book.plate)} type="button" disabled={count >= hints.length} aria-controls={hintsId} onClick={() => { sound('paper'); setCount((value) => Math.min(value + 1, hints.length)); }}>
           {count < hints.length ? `Revelar dica ${count + 1} de ${hints.length}` : 'Todas as dicas reveladas'}
         </button>
-        <button {...stylex.props(book.plate, book.wine)} type="button" aria-controls={solutionId} aria-expanded={showSolution} onClick={() => { sound('stamp'); setShowSolution(!showSolution); }}>
+        <button {...stylex.props(book.plate, book.wine)} type="button" aria-controls={solutionId} aria-expanded={showSolution} onClick={() => { sound('stamp', false, showSolution ? 'paper' : 'stamp'); setShowSolution(!showSolution); }}>
           {showSolution ? 'Ocultar solução' : 'Revelar solução'}
         </button>
       </div>

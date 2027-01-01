@@ -20,7 +20,7 @@ export function Evidence({ item, theme }: { item: InventoryItem; theme: AreTheme
   const description = useId();
   if (!item.illustration && !item.icon) return null;
   return <>
-    <button {...stylex.props(book.bare, styles.action)} type="button" aria-haspopup="dialog" onClick={() => { sound('paper'); setOpen(true); ref.current?.showModal(); }}>
+    <button {...stylex.props(book.bare, styles.action)} type="button" aria-haspopup="dialog" onClick={() => { sound('paper', false, 'lift'); setOpen(true); ref.current?.showModal(); }}>
       <Icon name="reveal" />Examinar de perto
     </button>
     <dialog ref={ref} onClose={()=>setOpen(false)} {...stylex.props(book.paper, styles.sheet)} aria-labelledby={title} aria-describedby={description}>

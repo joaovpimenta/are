@@ -1,4 +1,6 @@
+import { hapticPatterns as cue } from '../../engine/src/components/hardware/haptics';
 import { expect, test } from './fixtures';
+import { pulses, recordHaptics } from './haptics';
 
 test('Dragging from an instrument turns the room without starting that puzzle', async ({ page }) => {
   await page.goto('/lab/sala/');
@@ -84,6 +86,7 @@ test('Inspecting evidence and stamping the report keep the other tests intact', 
 });
 
 test('All 24 instruments are reachable from the book without WebGL, including in the overhead view', async ({ page }) => {
+  await recordHaptics(page);
   test.setTimeout(150_000);
   await page.setViewportSize({width:320,height:568});
   await page.addInitScript(() => Object.defineProperty(window, 'WebGL2RenderingContext', {value:undefined}));
@@ -116,7 +119,10 @@ test('All 24 instruments are reachable from the book without WebGL, including in
       await dialog.getByRole('button',{name:'Voltar à sala'}).click();
       await expect(dialog).toHaveCount(0);
     }
+    // Opening and closing a stored object must never replay a puzzle gesture.
+    expect(await pulses(page)).toEqual([]);
     await page.getByRole('button',{name:'Próximo lado'}).click();
+    expect(await pulses(page)).toEqual([cue.paper]);
   }
   expect(names.size).toBe(24);
   expect(names.has('direction')).toBe(false);

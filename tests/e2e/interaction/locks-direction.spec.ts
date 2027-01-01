@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
+import { hapticPatterns as cue } from '../../../engine/src/components/hardware/haptics';
 import { expect, test } from '../fixtures';
+import { pulses, recordHaptics } from '../haptics';
 
 async function buttonCenter(label: Locator) {
   const point = await label.evaluate((element) => {
@@ -75,6 +77,7 @@ function press(page: Page, x: number, y: number) {
 }
 
 test('Direction lock registers one arrow per tap and cancels a drag back to the same button', async ({ page, browserName }) => {
+  await recordHaptics(page);
   const stage = await openLock(page, 'direction');
   const sequence = page.locator('#lock-direction [aria-label="Entrada atual"] > span');
   const up = stage.getByRole('button', { name: '↑', exact:true });
@@ -92,6 +95,7 @@ test('Direction lock registers one arrow per tap and cancels a drag back to the 
   await dragBack(page, right, browserName, x, y);
   await expect(sequence).toHaveText(['↑']);
 
+  expect(await pulses(page)).toEqual([cue.compass]);
   // The same coordinates must still accept a tap after the cancelled gesture.
   await press(page, x, y);
   await expect(sequence).toHaveText(['↑', '→']);
@@ -100,6 +104,7 @@ test('Direction lock registers one arrow per tap and cancels a drag back to the 
   await stage.getByRole('button', {name:'←',exact:true}).press('Enter');
   await stage.getByRole('button', {name:'Validar'}).click();
   await expect(page.locator('#lock-direction [data-lock-state]')).toHaveAttribute('data-lock-state', 'solved');
+  expect(await pulses(page)).toEqual([cue.compass, cue.compass, cue.compass, cue.success]);
   await expect(page.locator('#cadeados [href="#lock-compass"]')).toContainText('Bússola');
   await expect(page.locator('#cadeados [aria-label="Resolvido"]')).toHaveCount(1);
 });
@@ -113,6 +118,7 @@ test('Compass lock keeps the activation button reachable through its labels', as
       },
     });
   });
+  await recordHaptics(page);
   const stage = await openLock(page, 'compass');
   const activate = stage.getByText('ATIVAR BÚSSOLA', { exact: true });
   await expect(activate).toBeVisible();
@@ -121,6 +127,7 @@ test('Compass lock keeps the activation button reachable through its labels', as
   await press(page, x, y);
   const message = stage.getByText('PERMISSÃO NEGADA · TOQUE NOS RUMOS');
   await expect(message).toBeVisible();
+  expect(await pulses(page)).toEqual([cue.reject]);
   const south = await stage.getByText('S', { exact: true }).boundingBox();
   const notice = await message.boundingBox();
   const clear = await stage.getByText('LIMPAR', { exact: true }).boundingBox();
@@ -132,6 +139,7 @@ test('Compass lock keeps the activation button reachable through its labels', as
     else await point.click();
   }
   await expect(page.locator('#lock-compass [data-lock-state]')).toHaveAttribute('data-lock-state', 'solved');
+  expect(await pulses(page)).toEqual([cue.compass, cue.compass, cue.compass, cue.success]);
 });
 
 test('Direction stays reachable with the complete archive and its index on a short screen', async ({ page, browserName }) => {

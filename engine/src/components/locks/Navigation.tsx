@@ -1,12 +1,14 @@
 import * as stylex from '@stylexjs/stylex';
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { beginGesture, isTapGesture, moveGesture, type GestureState } from '../../input/gesture';
 import { capturePointer } from '../../input/pointerCapture';
 import { art } from '../hardware/Art';
 import { Surface } from '../hardware/Apparatus';
+import { pulse } from '../hardware/haptics';
 import { compass, mapPins, sites } from '../hardware/models/navigation';
 import { catches } from '../hardware/models/fittings';
 import { Fasteners } from './Fasteners';
+import { sensorInView } from './sensors';
 import type { FaceProps } from './LockObject3D';
 
 const s = stylex.create({
@@ -29,9 +31,13 @@ export function Compass(props: FaceProps) {
   const locked = status === 'solved';
   const device = globalThis.DeviceOrientationEvent as CompassDevice | undefined;
   const [permission, setPermission] = useState(device?.requestPermission ? 'prompt' : 'allowed');
-  const request = async () => {
-    try { setPermission(await device?.requestPermission?.(true) === 'granted' ? 'allowed' : 'denied'); }
-    catch { setPermission('denied'); }
+  const request = async (event: MouseEvent<HTMLButtonElement>) => {
+    const trigger = event.currentTarget;
+    let granted = false;
+    try { granted = await device?.requestPermission?.(true) === 'granted'; }
+    catch { /* The manual rose remains available. */ }
+    if (sensorInView(trigger)) pulse(granted ? 'compass' : 'reject');
+    setPermission(granted ? 'allowed' : 'denied');
   };
   // The four arrows occupy every other bearing on the same rose.
   const step = arrows ? 2 : 1;
@@ -78,14 +84,20 @@ export function Compass(props: FaceProps) {
 export function Pins(props: FaceProps) {
   const { flat, theme, options, sequence, onChoose, status } = props;
   const [tail, setTail] = useState<number[] | null>(null);
-  const held = useRef<number | null>(null);
+  const held = useRef<{ pointerId: number; visited: Set<string> } | null>(null);
   const trace = (e: PointerEvent<HTMLDivElement>, start = false) => {
-    if (held.current !== e.pointerId) return;
+    const thread = held.current;
+    if (thread?.pointerId !== e.pointerId) return;
     const box = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX-box.x)*100/box.width;
     const y = (e.clientY-box.y)*100/box.width;
     const i = sites.findIndex(([a,b]) => start ? Math.hypot(x-a,y-b-4) <= 12 : Math.hypot(x-a,y-b) <= 7);
-    if (options[i] && !sequence.includes(options[i])) onChoose(options[i]);
+    // Several pointer samples can arrive before React commits the new route.
+    const pin = options[i];
+    if (pin && !thread.visited.has(pin)) {
+      thread.visited.add(pin);
+      onChoose(pin);
+    }
     if (!start) setTail([Math.min(98,Math.max(2,x)),Math.min(78,Math.max(3,y))]);
   };
   const stop = () => { held.current = null; setTail(null); };
@@ -94,7 +106,7 @@ export function Pins(props: FaceProps) {
     <div {...stylex.props(s.tracing)} data-thread-segments={Math.max(0,route.length-1)}
       onPointerDown={e => {
         if (status === 'solved' || !e.isPrimary || e.button !== 0) return;
-        held.current = e.pointerId;
+        held.current = { pointerId: e.pointerId, visited: new Set(sequence) };
         capturePointer(e.currentTarget,e.pointerId);
         trace(e,true);
       }} onPointerMove={e => trace(e)} onPointerUp={stop} onPointerCancel={stop} onLostPointerCapture={stop}>

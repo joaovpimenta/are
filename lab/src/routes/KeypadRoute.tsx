@@ -1,7 +1,7 @@
 import { useFeedback } from '@are/engine/components/hardware/feedback';
 import { useMachine } from '@xstate/react';
 import { Keypad3D, type KeypadHandle } from '@are/engine/components/keypad/Keypad3D';
-import { createKeypadMachine } from '@are/engine/components/keypad/keypadMachine';
+import { createKeypadMachine, type KeypadEvent } from '@are/engine/components/keypad/keypadMachine';
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { InRoom, MechanismPage } from '../harness/MechanismPage';
 import type { LabRouteProps } from '../model';
@@ -11,17 +11,25 @@ export function KeypadRoute({ entry, theme, reducedMotion, session }: LabRoutePr
   const visible = useContext(ActiveInstrument);
   const inRoom = useContext(InRoom);
   const machine = useMemo(() => createKeypadMachine('1984'), []);
-  const [keypad, send] = useMachine(machine);
+  const [keypad, send, actor] = useMachine(machine);
   const instrument = useRef<KeypadHandle>(null);
   const status = keypad.value as 'idle' | 'typing' | 'error' | 'solved';
   const complete = keypad.context.value.length === keypad.context.solution.length;
 
   const sound = useFeedback();
-  useEffect(() => {
-    if (status === 'typing') sound('key');
-    if (status === 'solved') sound('stamp', true);
-    if (status === 'error') sound('reject');
-  }, [keypad.context.value, sound, status]);
+  // Respond within the input gesture, only when the machine accepted it.
+  // The timed reset after an error and restored inspections stay silent.
+  function operate(event: KeypadEvent) {
+    const before = actor.getSnapshot();
+    send(event);
+    const after = actor.getSnapshot();
+    if (before.value !== after.value && after.matches('solved')) sound('stamp', true);
+    else if (before.value !== after.value && after.matches('error')) sound('reject');
+    else if (before.context.value !== after.context.value) {
+      if (event.type === 'CLEAR') sound('paper', false, 'clear');
+      else sound('key');
+    }
+  }
   useEffect(() => {
     if (status === 'solved') session.send({ type: 'MECHANISM_SOLVED', mechanismId: 'keypad' });
     else if (status === 'error') session.send({ type: 'MECHANISM_ERROR', mechanismId: 'keypad' });
@@ -56,9 +64,9 @@ export function KeypadRoute({ entry, theme, reducedMotion, session }: LabRoutePr
       status={status}
       visual={<Apparatus label="Painel de acesso 3D">{flat => <Keypad3D ref={instrument} flat={flat}
         value={keypad.context.value} status={status} theme={theme} reducedMotion={reducedMotion}
-        onDigit={digit => send({ type: 'PRESS', digit })}
-        onClear={() => { sound('paper'); send({ type: 'CLEAR' }); }}
-        onSubmit={() => send({ type: 'SUBMIT' })} />}</Apparatus>}
+        onDigit={digit => operate({ type: 'PRESS', digit })}
+        onClear={() => operate({ type: 'CLEAR' })}
+        onSubmit={() => operate({ type: 'SUBMIT' })} />}</Apparatus>}
       telemetry={<span>entrada={keypad.context.value || '----'}</span>}
     />
   );

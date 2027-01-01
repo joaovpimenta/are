@@ -31,6 +31,7 @@ const styles = stylex.create({
 export function FeedbackPanel({ status, title, message, theme, receipt, onReset }: FeedbackPanelProps) {
   const sound = useFeedback();
   const [issued,setIssued] = useState(false);
+  const imprint = status === 'success' ? 'success' : status === 'error' ? 'reject' : 'stamp';
   const stroke = useStroke<boolean>();
   const variables = toObjectThemeStyle(theme);
   const label = status === 'success' ? 'sucesso' : status === 'error' ? 'erro' : 'aguardando';
@@ -45,7 +46,7 @@ export function FeedbackPanel({ status, title, message, theme, receipt, onReset 
       aria-atomic="true"
     >
       {receipt ? <button type="button" {...stylex.props(book.bare, styles.seal)} {...stroke.bind(true)}
-        aria-expanded={issued} onClick={() => { sound(issued ? 'paper' : 'stamp'); setIssued(!issued); }}>
+        aria-expanded={issued} onClick={() => { sound(issued ? 'paper' : 'stamp', false, issued ? 'paper' : imprint); setIssued(!issued); }}>
         <Miniature theme={theme} size="stamp" pieces={evidence('stamp').map(piece=>({...piece, y:stroke.down ? 11 : 0}))}/>
         {issued ? 'Recolher boletim' : 'Carimbar boletim'}
       </button> : <Miniature theme={theme} pieces={evidence(status === 'success' ? 'seal' : status === 'error' ? 'lens' : 'stamp')} size="stamp" />}

@@ -1,6 +1,9 @@
+import { hapticPatterns as cue } from '../../../engine/src/components/hardware/haptics';
 import { expect, test } from '../fixtures';
+import { pulses, recordHaptics } from '../haptics';
 
 test('The receiver only follows the right knob and needs a full second at rest', async ({ page }) => {
+  await recordHaptics(page);
   await page.clock.install();
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/lab/tuner/');
@@ -30,6 +33,7 @@ test('The receiver only follows the right knob and needs a full second at rest',
   await page.mouse.move(x, face.y + face.height * .34, { steps: 3 });
   await page.mouse.up();
   await expect(dial).toHaveValue('41');
+  expect(await pulses(page)).toEqual([]);
   await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 5000));
 
   // Follow the grip through the correct station, pause without releasing, then leave it.
@@ -45,11 +49,13 @@ test('The receiver only follows the right knob and needs a full second at rest',
   await turn(73);
   await expect(dial).toHaveValue('73');
   await page.clock.fastForward(1300);
+  expect(await pulses(page)).toEqual([cue.radio, cue.band]);
   await expect(dial).toBeEnabled();
   await turn(86);
   await page.mouse.up();
   await page.clock.fastForward(1400);
   await expect(dial).toHaveValue('86');
+  expect(await pulses(page)).toEqual([cue.radio]);
   await expect(dial).toBeEnabled();
 
   // Even a one-step adjustment inside the tolerance starts a new listening period.
@@ -59,8 +65,10 @@ test('The receiver only follows the right knob and needs a full second at rest',
   await dial.press('ArrowLeft');
   await expect(dial).toHaveValue('72');
   await page.clock.fastForward(999);
+  expect(await pulses(page)).toEqual([cue.band, cue.radio]);
   await expect(dial).toBeEnabled();
   await page.clock.fastForward(1);
+  expect(await pulses(page)).toEqual([cue.success]);
   await expect(dial).toBeDisabled();
   await expect(page.locator('article [data-status]')).toHaveAttribute('data-status', 'solved');
 });

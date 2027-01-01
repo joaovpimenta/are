@@ -76,7 +76,8 @@ export function Keypad3D({ ref, value, status, theme, onDigit, onClear, onSubmit
     else {
       if (key === 'C') onClear();
       else onDigit(key);
-      if (onTextChange) sound(key === 'C' ? 'paper' : 'key');
+      if (onTextChange && key !== 'C') sound('key');
+      if (onTextChange && key === 'C' && value) sound('paper', false, 'clear');
     }
   };
   useImperativeHandle(ref, () => ({ press }));

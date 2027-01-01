@@ -112,7 +112,6 @@ export function Piano({ sequence, status, options, onChoose, onClear, reducedMot
   function play(note: string) {
     if (solved) return;
     sound.strike(note);
-    try { navigator.vibrate?.(15); } catch { /* The host may deny haptics. */ }
     setDown(previous => new Set(previous).add(note));
     clearTimeout(timers.current.get(note));
     // A quick tap needs a visible attack. A held key stays down until release.

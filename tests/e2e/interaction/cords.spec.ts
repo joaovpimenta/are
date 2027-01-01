@@ -1,5 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
+import { hapticPatterns as cue } from '../../../engine/src/components/hardware/haptics';
 import { expect, test } from '../fixtures';
+import { pulses, recordHaptics } from '../haptics';
 
 const socket = (page: Page, n: number) => page.getByRole('button', { name: new RegExp('^Tomada ' + n + ',') });
 const read = (page: Page) => page.getByRole('button', { name: /Levar a fita ao decodificador/ });
@@ -146,6 +148,7 @@ test('The violet overpass can be read directly without disconnecting either cord
 
 test('Uncross leads on the phone, then open the decoder from the released tape inside the room', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium' || process.env.ARE_HAS_TOUCH !== '1', 'Chromium native touch input');
+  await recordHaptics(page);
   await page.goto('/lab/sala/');
   await page.getByRole('button', { name: 'Índice da sala' }).tap();
   await page.getByRole('button', { name: 'Central telefônica' }).tap();
@@ -175,7 +178,9 @@ test('Uncross leads on the phone, then open the decoder from the released tape i
     await finger.detach();
   }
   for (const n of [3, 7, 1, 3, 5, 10]) await socket(page, n).tap();
+  expect((await pulses(page)).at(-1)).toEqual(cue.success);
   await read(page).tap();
+  expect(await pulses(page)).toEqual([cue.paper]);
   await expect(page.getByRole('dialog', { name: 'Decodificador de cilindros' })).toBeVisible();
   await expect(page.getByText(/A fita da central diz 7 · 3 · 1/)).toBeVisible();
 });

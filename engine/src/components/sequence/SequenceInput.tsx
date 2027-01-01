@@ -1,12 +1,13 @@
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useContext, useEffect, useRef, useState, type PointerEvent } from 'react';
-import { beginGesture, isTapGesture, moveGesture, type GestureState } from '../../input/gesture';
+import { beginGesture, isTapGesture, moveGesture, shouldCaptureAfterMove, type GestureState } from '../../input/gesture';
 import { capturePointer, releasePointer } from '../../input/pointerCapture';
 import { createSequenceState, transitionSequence } from '../../mechanisms/sequence';
 import type { AreTheme } from '../../theme';
 import { ActiveInstrument, Apparatus, Surface, useReducedInstrumentMotion } from '../hardware/Apparatus';
 import { art } from '../hardware/Art';
 import { useFeedback } from '../hardware/feedback';
+import { pulse } from '../hardware/haptics';
 import { capPosition, paperY, press, rack, stampX, type HeldStamp } from '../hardware/models/press';
 import { sigilName } from '../hardware/models/sigils';
 
@@ -107,7 +108,7 @@ export function SequenceInput({ symbols, solution, theme, resetKey = 0, onChange
     if (next === state) {
       if (slot !== undefined && slot >= 0 && slot !== state.selection.length) {
         setMissed(true);
-        sound('reject');
+        sound('reject', false, 'blocked');
       }
       return;
     }
@@ -141,7 +142,10 @@ export function SequenceInput({ symbols, solution, theme, resetKey = 0, onChange
   const move = (event: PointerEvent<HTMLButtonElement>) => {
     const current = grip.current;
     if (current?.gesture.pointerId !== event.pointerId) return;
-    current.gesture = moveGesture(current.gesture,event);
+    const before = current.gesture;
+    current.gesture = moveGesture(before,event);
+    // A tap is just the impression. Only a real drag lifts the seal.
+    if (shouldCaptureAfterMove(before,current.gesture)) pulse('lift');
     if (isTapGesture(current.gesture)) return;
     setHeld({ index: current.index, point: locate(current,slots) });
   };

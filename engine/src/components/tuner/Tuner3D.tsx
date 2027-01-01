@@ -22,7 +22,7 @@ const s = stylex.create({
   range: { position: 'absolute', margin: 0, inset: 0, width: '100%', height: '100%', opacity: 0, pointerEvents: 'none' },
 });
 
-type Turn = { id: number; angle: number; value: number; moved: boolean; x: number; y: number };
+type Turn = { id: number; angle: number; value: number; moved: boolean; x: number; y: number; lastTick?: number };
 function bearing(e: PointerEvent<HTMLDivElement>) {
   const box = e.currentTarget.getBoundingClientRect();
   const x = (e.clientX - box.left) / box.width - .5;
@@ -36,6 +36,7 @@ export function Tuner3D({ value, target = 73, frequencyLabel = 'Frequência', mi
   const visible = useContext(ActiveInstrument);
   const sound = useFeedback();
   const drag = useRef<Turn | null>(null);
+  const operated = useRef(false);
   const knob = useRef<HTMLInputElement>(null);
   const [held, setHeld] = useState(false);
   const latest = useRef(onTuned);
@@ -47,19 +48,33 @@ export function Tuner3D({ value, target = 73, frequencyLabel = 'Frequência', mi
   const select = (next: number) => {
     const rounded = Math.round(clamp(next));
     if (disabled || rounded === value) return;
-    sound('radio');
+    operated.current = true;
+    const turn = drag.current;
+    const onBand = Math.abs(rounded - target) <= 1;
+    const entering = onBand && Math.abs(value - target) > 1;
+    // The knob has a soft notch every five divisions. A quick sweep should
+    // leave space between taps, even if several graduations pass in a frame.
+    const now = performance.now();
+    const tick = !turn?.moved || turn.lastTick === undefined ||
+      (now - turn.lastTick >= 45 && Math.floor((rounded-min)/5) !== Math.floor((value-min)/5));
+    const cue = entering ? 'band' : tick && !(turn?.moved && onBand) ? 'radio' : false;
+    if (turn && cue) turn.lastTick = now;
+    sound('radio', false, cue);
     onChange(rounded);
   };
   // Sampling a station during a sweep, or pausing with the knob held,
   // must not open the receiver. The whole interval must be uninterrupted.
   useEffect(() => {
+    if (!visible || disabled) operated.current = false;
     if (!visible || disabled || held || Math.abs(value-target) > 1) return;
     let timer: number;
     function listen() {
       window.clearTimeout(timer);
-      if (!document.hidden) timer = window.setTimeout(() => {
+      if (document.hidden) { operated.current = false; return; }
+      timer = window.setTimeout(() => {
         if (!drag.current && latest.current) {
-          sound('radio', true);
+          if (operated.current) sound('radio', true);
+          operated.current = false;
           latest.current();
         }
       }, 1000);
@@ -70,6 +85,7 @@ export function Tuner3D({ value, target = 73, frequencyLabel = 'Frequência', mi
   }, [visible, disabled, held, target, value, sound]);
   const cancel = (e: PointerEvent<HTMLDivElement>) => {
     if (drag.current?.id !== e.pointerId) return;
+    if (e.type !== 'pointerup') operated.current = false;
     drag.current = null;
     setHeld(false);
     releasePointer(e.currentTarget, e.pointerId);

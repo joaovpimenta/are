@@ -1,4 +1,6 @@
 import { book, Icon } from '@are/engine/components/folio/Book';
+import { pulse } from '@are/engine/components/hardware/haptics';
+import { HapticSetting } from '@are/engine/components/folio/HapticSetting';
 import * as stylex from '@stylexjs/stylex';
 import { DialoguePanel } from '@are/engine/components/dialogue/DialoguePanel';
 import { HintLadder } from '@are/engine/components/reveal/HintLadder';
@@ -73,7 +75,10 @@ export function App() {
             <p {...stylex.props(echoStyles.location)}>{echoScenario.location}</p>
           </div>
           <div {...stylex.props(echoStyles.actions)}>
-            <a {...stylex.props(book.bare, echoStyles.link)} href="../index.html"><Icon name="book" size={18} />Galeria de aventuras</a>
+            <a {...stylex.props(book.bare, echoStyles.link)} aria-label="Galeria de aventuras" href="../index.html">
+              <Icon name="book" size={18} /><span>Galeria<span {...stylex.props(echoStyles.galleryDetail)}> de aventuras</span></span>
+            </a>
+            <HapticSetting compact />
             <button {...stylex.props(book.bare, echoStyles.link)} type="button" onClick={() => resetDialog.current?.showModal()}><Icon name="reset" size={18} />Reiniciar sinal</button>
           </div>
         </header>
@@ -116,13 +121,13 @@ export function App() {
             <TunerScene reducedMotion={reducedMotion} frequency={frequency} solved={snapshot.mechanismResults.tuner === 'solved'} onChange={(value) => {
               session.send({ type: 'MECHANISM_INPUT_CHANGED', mechanismId: 'tuner', value });
               session.send({ type: 'MECHANISM_ACTIVE', mechanismId: 'tuner' });
-            }} onTuned={() => session.send({ type: 'MECHANISM_SOLVED', mechanismId: 'tuner' })} onComplete={() => go('cipher')} />
+            }} onTuned={() => session.send({ type: 'MECHANISM_SOLVED', mechanismId: 'tuner' })} onComplete={() => { pulse('seat'); go('cipher'); }} />
           </Suspense>}
           {scene === 'cipher' && <Suspense fallback={<p {...stylex.props(echoStyles.narrativeStage)} role="status">Inicializando decodificador…</p>}>
             <CipherScene values={rotors} solved={snapshot.mechanismResults.cipher === 'solved'} onChange={(values, solved) => {
               session.send({ type: 'MECHANISM_INPUT_CHANGED', mechanismId: 'cipher', value: values });
               session.send({ type: solved ? 'MECHANISM_SOLVED' : 'MECHANISM_ACTIVE', mechanismId: 'cipher' });
-            }} onComplete={() => go('archive')} />
+            }} onComplete={() => { pulse('success'); go('archive'); }} />
           </Suspense>}
           {scene === 'archive' && <div {...stylex.props(echoStyles.narrativeStage)}>
             <SignalArchive />

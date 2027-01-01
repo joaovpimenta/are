@@ -38,12 +38,16 @@ export function Correspondence({ definition, flat, theme, text, secondaryText, s
   const login = definition.kind === 'login';
   const disabled = status === 'solved';
   const second = useRef<HTMLInputElement>(null);
-  const validate = (e: KeyboardEvent) => { if (e.key === 'Enter') onSubmit(); };
+  const validate = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter' || e.repeat || e.nativeEvent.isComposing) return;
+    if (login && e.currentTarget !== second.current) second.current?.focus();
+    else onSubmit();
+  };
   const shift = carriageOffset(text.length,disabled || stroke.down==='return');
   const paper = <input {...stylex.props(art.center, s.field, login && s.form, art.mark(login ? 50 : 49.5+shift, login ? 28 : 14))}
     aria-label={login ? 'Identificador' : 'Senha'} autoComplete="off" spellCheck={false} disabled={disabled}
     placeholder={login ? '' : 'Senha'} value={text} onChange={e => onTextChange(e.currentTarget.value)}
-    onKeyDown={e => { if (login && e.key === 'Enter') second.current?.focus(); else validate(e); }} />;
+    onKeyDown={validate} />;
   if (login) return <Surface pieces={telegraph(disabled || stroke.down === 'send')} theme={theme} flat={flat}>
     <span {...stylex.props(art.ink, art.center, art.mark(50,16.2), s.caption)}>De · Identificador</span>
     {paper}

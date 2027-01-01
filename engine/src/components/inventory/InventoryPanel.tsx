@@ -60,7 +60,13 @@ export function InventoryPanel({ items, selectedId, theme, onSelect }: Inventory
                 type="button"
                 aria-pressed={activeId === item.id}
                 data-collected={item.collected === true}
-                onClick={() => { sound('pin'); if (selectedId === undefined) setInspectedId(item.id); onSelect?.(item); }}
+                onClick={() => {
+                  const completes = onSelect && item.collected === false && collectedCount + 1 === items.length;
+                  const inspect = activeId === item.id ? false : 'lift';
+                  sound('pin', false, completes ? 'success' : item.collected === false ? 'pin' : inspect);
+                  if (selectedId === undefined) setInspectedId(item.id);
+                  onSelect?.(item);
+                }}
               >
                 {item.icon ? <Miniature theme={theme} pieces={evidence(item.icon)} /> : <span {...stylex.props(book.seal)} aria-hidden="true">{item.symbol ?? <Icon name="inventory" />}</span>}
                 <span>

@@ -1,9 +1,10 @@
 import { useEffect } from 'react';
+import { pulse, type HapticCue } from './haptics';
 
 const impacts = {
-  key: [935, 0.063, 9], lever: [173, 0.15, 20], tooth: [1170, 0.047, 10],
-  glass: [1520, 0.23, 8], pin: [670, 0.08, 12], paper: [90, 0.14, 6],
-  radio: [310, 0.061, 6], stamp: [119, 0.18, 18], reject: [86, 0.22, 25],
+  key: [935, 0.063], lever: [173, 0.15], tooth: [1170, 0.047],
+  glass: [1520, 0.23], pin: [670, 0.08], paper: [90, 0.14],
+  radio: [310, 0.061], stamp: [119, 0.18], reject: [86, 0.22],
 } as const;
 type Action = keyof typeof impacts;
 
@@ -33,10 +34,8 @@ function impact(audio: AudioContext, action: Action) {
   return source;
 }
 
-function strike(action: Action, open = false) {
-  try {
-    navigator.vibrate?.(open ? [18, 55, 32] : impacts[action][2]);
-  } catch { /* The browser may block haptics. */ }
+function strike(action: Action, open = false, haptic: HapticCue | false = open ? 'success' : action) {
+  if (haptic) pulse(haptic);
   try {
     const Audio = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Audio) return;

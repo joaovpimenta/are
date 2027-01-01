@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { book, Icon } from '@are/engine/components/folio/Book';
+import { HapticSetting } from '@are/engine/components/folio/HapticSetting';
 import { ActiveInstrument } from '@are/engine/components/hardware/Apparatus';
 import { useFeedback } from '@are/engine/components/hardware/feedback';
 import { Miniature } from '@are/engine/components/hardware/Exhibit';
@@ -53,7 +54,9 @@ export function Room(props: Props) {
   const turnBy = useCallback((delta:number) => {
     hover('');
     if (!delta) return;
-    sound('paper');
+    // Following the tape turns the room behind the inspection dialog.
+    // Its button already sounded the paper, so keep that one tactile event.
+    if (!item.current?.open) sound('paper');
     setTurn(n => n+delta);
   },[sound]);
   const open = (id:string) => {
@@ -137,6 +140,7 @@ export function Room(props: Props) {
         <button type="button" {...stylex.props(book.bare)} onClick={onToggleTheme}><Icon name="palette"/>Trocar tema</button>
         <button type="button" {...stylex.props(book.bare,reducedMotion && book.lit)} onClick={onToggleReducedMotion} aria-pressed={reducedMotion}>
           <Icon name="motion"/>Movimento reduzido</button>
+        <HapticSetting />
       </div>
       {benches.map(({title,objects})=><section key={title} {...stylex.props(room.group)}>
         <h3 {...stylex.props(room.groupTitle)}>{title}</h3>

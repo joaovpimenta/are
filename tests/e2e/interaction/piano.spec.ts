@@ -7,11 +7,11 @@ test('The piano sounds once per strike and checks the phrase without another pan
     const sheet = new CSSStyleSheet();
     sheet.replaceSync('[data-three-lock]:not([data-three-lock="musical"]) { display: none !important }');
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-    const pulses: number[] = [];
+    const pulses: VibratePattern[] = [];
     const pitches: number[] = [];
     const contexts = new Set<BaseAudioContext>();
     let peak = 0;
-    Object.defineProperty(navigator, 'vibrate', { value: (duration: number) => { pulses.push(duration); return true; } });
+    Object.defineProperty(navigator, 'vibrate', { value: (pattern: VibratePattern) => { pulses.push(pattern); return true; } });
     // Inspect the actual audio graph, including the signal downstream of the mixer.
     const create = AudioContext.prototype.createDynamicsCompressor;
     AudioContext.prototype.createDynamicsCompressor = function () {
@@ -43,7 +43,7 @@ test('The piano sounds once per strike and checks the phrase without another pan
   await expect(keys.getByRole('button')).toHaveCount(12);
   await expect(instrument.getByText('Controles alternativos acessíveis')).toHaveCount(0);
   const probe = () => page.evaluate(() => (window as Window & typeof globalThis & {
-    pianoProbe: () => { pulses: number[]; pitches: number[]; contexts: number; peak: number };
+    pianoProbe: () => { pulses: VibratePattern[]; pitches: number[]; contexts: number; peak: number };
   }).pianoProbe());
   const strike = async (name: string) => {
     const key = keys.getByRole('button', { name: 'Tocar ' + name, exact: true });
@@ -61,6 +61,17 @@ test('The piano sounds once per strike and checks the phrase without another pan
   await expect(instrument.getByRole('status')).toContainText('Cadeado aberto');
   const audio = await probe();
   expect(audio.contexts).toBe(1);
-  expect(audio.pulses).toEqual(Array(9).fill(15));
+  // Nine strikes and one explicit erasure. The last hammer carries the
+  // verdict itself, so a second vibration cannot cut the first one short.
+  expect(audio.pulses).toHaveLength(10);
+  const [note, erase] = audio.pulses;
+  const rejected = audio.pulses[5];
+  const opened = audio.pulses[9];
+  expect(note).toBe(15);
+  expect(erase).not.toEqual(note);
+  expect(rejected).toBeInstanceOf(Array);
+  expect(opened).toBeInstanceOf(Array);
+  expect(opened).not.toEqual(rejected);
+  expect(audio.pulses).toEqual([note, erase, note, note, note, rejected, note, note, note, opened]);
   await expect(keys.getByRole('button', { disabled: true })).toHaveCount(12);
 });

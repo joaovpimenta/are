@@ -11,6 +11,7 @@
     "./input/*": "./src/input/*.ts",
     "./session/*": "./src/session/*.ts",
     "./mechanisms/*": "./src/mechanisms/*.ts",
+    "./components/hardware/haptics": "./src/components/hardware/haptics.ts",
     "./components/keypad/keypadMachine": "./src/components/keypad/keypadMachine.ts",
     "./components/*": "./src/components/*.tsx"
   },

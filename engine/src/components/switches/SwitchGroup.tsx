@@ -3,6 +3,7 @@ import { Apparatus, Surface } from '../hardware/Apparatus';
 import { exchange, position } from '../hardware/models/switchboard';
 import { capturePointer } from '../../input/pointerCapture';
 import { useFeedback } from '../hardware/feedback';
+import { pulse } from '../hardware/haptics';
 import * as stylex from '@stylexjs/stylex';
 import { useEffect, useRef, useState } from 'react';
 import { createSwitchValues, matchesSwitchSolution, toggleSwitch } from '../../mechanisms/switches';
@@ -27,12 +28,14 @@ export function SwitchGroup({ labels, solution, theme, resetKey = 0, onChange, o
   const sound = useFeedback();
   const [values, setValues] = useState(() => createSwitchValues(solution));
   const [solved, setSolved] = useState(false);
-  const pointer = useRef<{ id: number; start: number; moved: boolean } | null>(null);
+  const pointer = useRef<{ id: number; start: number; moved: boolean; lifted: boolean } | null>(null);
   const [drag, setDrag] = useState<{ i: number; y: number } | null>(null);
   const ends = values.map((v,i) => drag?.i === i ? drag.y : v ? 31 : 56);
   const solutionKey = solution.map(Number).join(',');
 
   useEffect(() => {
+    pointer.current = null;
+    setDrag(null);
     setValues(createSwitchValues(solution));
     setSolved(false);
   }, [resetKey, solutionKey]);
@@ -40,11 +43,12 @@ export function SwitchGroup({ labels, solution, theme, resetKey = 0, onChange, o
   const toggle = (index: number) => {
     if (solved) return;
     const next = toggleSwitch(values, index);
-    sound('lever', matchesSwitchSolution(next, solution));
+    const completed = matchesSwitchSolution(next, solution);
+    sound('lever', completed, completed ? 'success' : next[index] ? 'seat' : 'release');
     setValues(next);
     onChange?.(next);
 
-    if (matchesSwitchSolution(next, solution)) {
+    if (completed) {
       setSolved(true);
       onSolved?.();
     }
@@ -59,15 +63,19 @@ export function SwitchGroup({ labels, solution, theme, resetKey = 0, onChange, o
             {...stylex.props(art.control, art.center, art.mark(position(i,values.length),45.6), styles.cord)}
             aria-label={name + ': ' + (plugged ? 'ligado' : 'desligado')} aria-pressed={plugged}
             onPointerDown={e => {
-              if (!e.isPrimary || e.button !== 0) return;
+              if (solved || !e.isPrimary || e.button !== 0) return;
               capturePointer(e.currentTarget,e.pointerId);
-              pointer.current = { id: e.pointerId, start: e.clientY, moved: false };
+              pointer.current = { id: e.pointerId, start: e.clientY, moved: false, lifted: false };
             }}
             onPointerMove={e => {
               const held = pointer.current;
-              if (held?.id !== e.pointerId || !e.buttons) return;
+              if (solved || held?.id !== e.pointerId || !e.buttons) return;
               const delta = e.clientY - held.start;
               if (!held.moved && Math.abs(delta) < 6) return;
+              if (!held.lifted && (plugged ? delta : -delta) >= 6) {
+                held.lifted = true;
+                pulse('lift');
+              }
               held.moved = true;
               const y = (plugged ? 31 : 56) + 62*delta/e.currentTarget.clientHeight;
               setDrag({ i, y: Math.max(31, Math.min(56,y)) });

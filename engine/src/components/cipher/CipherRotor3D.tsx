@@ -83,7 +83,7 @@ export function CipherRotor3D({ values, solution, theme, disabled, onStep, flat 
     // Keep one full revolution so a large jump cannot skip the solution.
     const rest = Math.abs(steps) > 10 ? direction * 9 + steps % 10 : steps - direction;
     pending.current = rest && !opens ? { index, steps: rest } : null;
-    if (!pending.current) sound('tooth', opens);
+    if (!pending.current) sound('tooth', opens, opens ? 'success' : 'rotor');
     onStep(index, direction);
   };
   useLayoutEffect(() => {

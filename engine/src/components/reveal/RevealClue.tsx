@@ -38,7 +38,7 @@ export function RevealClue({ title, teaser, content, theme, resetKey = 0, onReve
   }, [resetKey]);
 
   const reveal = () => {
-    sound(open ? 'paper' : 'stamp');
+    sound(open ? 'paper' : 'stamp', false, revealed ? 'paper' : 'success');
     setOpen(!open);
     if (!revealed) {
       setRevealed(true);

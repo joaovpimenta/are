@@ -109,6 +109,22 @@ Em 728 × 696 px, as margens transparentes do canvas quadrado interceptavam o í
 | Sinetes | Compare o brasão no cabo com o relevo na cera. Arraste para o próximo círculo do papel. Escape cancela a pega. Errar a ordem permite tentar novamente. | [Sinetes](../tests/e2e/interaction/seals.spec.ts) |
 | Central telefônica | Toque no encontro de dois fios e confira qual está por baixo. Depois mova o plugue 10 para 6 e tente levar o 3 até o 10. O fio vermelho barra o caminho. Desfaça os cruzamentos e abra o decodificador pela fita. | [Fios](../tests/e2e/interaction/cords.spec.ts) |
 
+## Vibração dos objetos
+
+Na sala, abra o índice para escolher **Vibração curta**, **Vibração longa** ou **Sem vibração**. No Lab e na Echo Station, o mesmo seletor fica na barra superior. A escolha vale para os três ambientes no mesmo endereço e navegador. Mudar a duração dá uma amostra. Desligar interrompe o pulso em curso e mantém o áudio. O jogo começa no modo curto.
+
+| Gesto | O que se sente em aparelho compatível |
+| --- | --- |
+| Apertar uma tecla, tocar uma nota ou bater um sinete | Um contato por entrada aceita. Um carimbo arrastado sai do estojo antes de imprimir. A última nota dá o resultado da frase. |
+| Girar o cofre, o decodificador ou o rádio | O cofre distingue um dente de um número registrado, inclusive se ele se repetir. Os cilindros acompanham o encaixe. O rádio espaça os cliques durante o giro, sinaliza a banda e só confirma depois de um segundo em repouso. |
+| Puxar um fio, mover a alavanca ou marcar o mapa | Retirar e encaixar têm ritmos próprios. Um cabo preso dá uma batida dupla ao encontrar o obstáculo. O mesmo alfinete não dispara a cada movimento. |
+| Examinar uma pista ou guardar uma peça | Virar a folha é um toque breve. A primeira abertura da pista, a última descoberta e o boletim concluído dão a confirmação. Relê-las não refaz a descoberta. |
+| Conferir uma solução | Dois pulsos crescentes indicam sucesso. A recusa começa com o pulso mais longo. O resultado substitui o clique simples da mesma ação. |
+
+Os [padrões do motor](../engine/src/components/hardware/haptics.ts) usam milissegundos de vibração alternados com pausas. O modo longo estende só a vibração em 70%, com arredondamento para milissegundos inteiros. A [API de vibração](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate) depende do navegador e das configurações do aparelho. Ela não oferece ajuste de força. Se a API estiver ausente, o índice informa a indisponibilidade e as barras compactas ocultam o seletor. Cor, movimento, texto e sons continuam disponíveis de forma independente.
+
+Os testes de [preferências e objetos](../tests/e2e/interaction/haptics.spec.ts) e de [manipulação direta](../tests/e2e/interaction/spatial-haptics.spec.ts) registram as chamadas que chegam ao navegador. Para conferir o contraste entre retirada, encaixe e bloqueio na central, toque primeiro no 2, depois no 10 e no 6. Alterne a duração e repita após reiniciar.
+
 ## Conferência
 
 O roteiro de regressão inclui o toque em ↑, arrasto de 12 px sobre → com retorno ao ponto de partida e toque em →. O resultado esperado é ↑ →. A repetição com a página completa usa 728 × 696 px. Depois da recusa de permissão da bússola, N, NE, E e SE devem abrir o cadeado.

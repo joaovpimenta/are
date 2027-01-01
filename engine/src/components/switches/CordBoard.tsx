@@ -88,26 +88,27 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
     if (!active) clear();
   }, [active]);
 
-  function reject(message: string, blockedBy?: number, under?: number) {
+  function reject(message: string, options: { blockedBy?: number; under?: number; suppressPulse?: boolean } = {}) {
+    const { blockedBy, under, suppressPulse } = options;
     display({ message, blockedBy, under });
-    sound('reject');
+    sound('reject', false, suppressPulse ? false : blockedBy === undefined ? 'reject' : 'blocked');
   }
 
   function place(from: number, to?: number, at?: CordContact) {
     clear();
     if (to === from) return;
-    if (!to) return reject('Fora da tomada');
-    if (ends.includes(to)) return reject('Tomada ocupada');
+    if (!to) return reject('Fora da tomada', { suppressPulse: true });
+    if (ends.includes(to)) return reject('Tomada ocupada', { suppressPulse: at?.blockedBy !== undefined });
     const stop = tracePlug(ends, from, socketAt(to), at).blockedBy;
     if (stop !== undefined) {
       // A drag has already pulsed at contact. Tapping uses the same barrier.
       if (stop === at?.blockedBy) return display({ message: obstructed(stop), blockedBy: stop });
-      return reject(obstructed(stop), stop);
+      return reject(obstructed(stop), { blockedBy: stop });
     }
     const next = movePlug(ends, from, to);
     if (next === ends) return reject('Sem passagem');
     const done = crossings(next) === 0;
-    sound(done ? 'paper' : 'lever', done);
+    sound(done ? 'paper' : 'lever', done, done ? 'success' : 'seat');
     onChange(next);
   }
 
@@ -140,24 +141,27 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
               if (index < 0 || (pin && pin.from !== n)) return;
               capturePointer(e.currentTarget, e.pointerId);
               grip.current = { from: n, id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, at: jack };
-              if (trap !== undefined) reject(caught(trap), trap, index >> 1);
+              if (trap !== undefined) reject(caught(trap), { blockedBy: trap, under: index >> 1 });
             }}
             onPointerMove={e => {
               const g = grip.current;
               if (!g || g.id !== e.pointerId) return;
-              if (!g.moved) {
-                if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 5) return;
-                g.moved = true;
-                if (trap !== undefined) return;
-                sound('pin');
-              }
+              if (!g.moved && Math.hypot(e.clientX - g.x, e.clientY - g.y) < 5) return;
+              const lifting = !g.moved && !pin;
+              g.moved = true;
               if (trap !== undefined) return;
               const point = gripPoint(e, g);
               const over = nearest(point);
               const goal = over && !ends.includes(over) ? socketAt(over) : point;
               const at = tracePlug(ends, n, goal, g.at);
-              if (at.blockedBy === undefined) display(undefined);
-              else if (at.blockedBy !== g.at.blockedBy) reject(obstructed(at.blockedBy), at.blockedBy);
+              // A fast first move can already hit another cord. Only the
+              // obstacle should be felt, once, until this contact breaks.
+              if (at.blockedBy === undefined) {
+                if (lifting) sound('pin', false, 'lift');
+                display(undefined);
+              } else if (at.blockedBy !== g.at.blockedBy) {
+                reject(obstructed(at.blockedBy), { blockedBy: at.blockedBy });
+              }
               g.at = at;
               setPin({ from: n, x: at.x, y: at.y });
             }}
@@ -176,11 +180,11 @@ export function CordBoard({ ends, onChange, theme, ticket, onRead }: Props) {
               if (pin) return place(pin.from, n);
               if (index < 0) return reject('Escolha um fio');
               if (trap !== undefined) {
-                if (!e.detail) reject(caught(trap), trap, index >> 1);
+                if (!e.detail) reject(caught(trap), { blockedBy: trap, under: index >> 1 });
                 return;
               }
               display(undefined);
-              sound('pin');
+              sound('pin', false, 'lift');
               setPin({ from: n, ...jack });
             }}
             onKeyDown={e => {
