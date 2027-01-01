@@ -15,15 +15,23 @@ async function resetSession(page: Page) {
 }
 
 test('Keypad: initial, invalid, repeated input, resolution, disabled and reset', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/lab/keypad/');
   const key = (label: string) => page.getByRole('button', { name: label, exact: true });
   await expect(mechanismStatus(page, 'idle')).toBeVisible();
   await expect(page.getByLabel('Código digitado')).toHaveText('----');
 
   for (const digit of ['0', '0', '0', '0']) await tap(page, key(digit));
+  await expect(page.getByLabel('Código digitado')).toHaveText('0000');
+  // The keypad clears a rejected attempt after 900 ms. A software WebGL frame
+  // can take longer than that, so observe both states on the browser clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 10_000));
   await tap(page, key('OK'));
-  await expect(mechanismStatus(page, 'error')).toBeVisible({ timeout: 600 });
-  await expect(mechanismStatus(page, 'idle')).toBeVisible({ timeout: 1500 });
+  await expect(mechanismStatus(page, 'error')).toBeVisible();
+  await page.clock.fastForward(900);
+  await expect(mechanismStatus(page, 'idle')).toBeVisible();
+  await expect(page.getByLabel('Código digitado')).toHaveText('----');
+  await page.clock.resume();
 
   await tap(page, key('1'));
   await tap(page, key('1'));
