@@ -12,7 +12,11 @@ test('Every lock can be opened without a canvas or a device permission at 320px'
   for (const { definition } of LOCK_PRESETS) {
     const section = page.locator('#lock-' + definition.id);
     await expect(section.locator('canvas')).toHaveCount(0);
-    await expect(section.getByText(/WebGL indisponível/)).toBeVisible();
+    if (definition.kind === 'musical') {
+      await expect(section.getByRole('group', { name: 'Teclas do piano' }).getByRole('button')).toHaveCount(12);
+    } else {
+      await expect(section.getByText(/WebGL indisponível/)).toBeVisible();
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
     if (definition.kind === 'numeric') {
       await section.getByLabel('Código numérico').fill('0000');
@@ -33,6 +37,12 @@ test('Every lock can be opened without a canvas or a device permission at 320px'
         const name = definition.kind === 'musical' ? 'Tocar ' + item : item;
         await section.getByRole('button', { name, exact: true }).press('Space');
       }
+    }
+    if (definition.kind === 'musical') {
+      await expect(section.getByRole('status')).toContainText('Cadeado aberto');
+      await expect(section.getByRole('button', { name: 'Tocar Dó4' })).toBeDisabled();
+      await expect(section.getByRole('button', { name: 'Validar' })).toHaveCount(0);
+      continue;
     }
     const validate = section.getByRole('button', { name: 'Validar' });
     if (await validate.isEnabled()) await validate.click();

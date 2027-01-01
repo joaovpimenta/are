@@ -44,7 +44,8 @@ Cada sufixo abaixo completa `/lab/locks/#lock-`. As peças sem equivalente no li
 | --- | --- |
 | `numeric`, `password`, `login` | Teclado de cofre, palavra e terminal de dois campos. Os campos aceitam teclado, foco e envio. A senha de login fica oculta. |
 | `pattern`, `direction`, `compass` | Traço na matriz 3×3, setas e rosa de oito rumos. A sequência fica legível. Um arrasto cancelado não vira toque. Bússola com ativação, espera de sinal, permissão recusada ou sensor ausente e toque direto nos rumos da rosa dos ventos. |
-| `colors`, `musical` | Botões coloridos com identificação e teclas de piano com nomes. A sequência textual também funciona sem áudio. |
+| `colors` | Botões coloridos com identificação. |
+| `musical` | Piano de salão com sete teclas naturais e cinco sustenidos. Toque, deslize ou use Tab e Espaço. A partitura registra as notas, permite apagar a tentativa em curso e dispensa a audição. A quarta nota confere o exemplo do Lab. O mesmo teclado funciona sem WebGL. O pulso de 15 ms depende do aparelho e do navegador. |
 | `switches`, `ordered-switches`, `grid-4x4`, `grid-5x5` | Matriz binária, ordem de acionamento e duas densidades de grade. Posição, marcação e estado pressionado distinguem as escolhas. |
 | `virtual-geolocation`, `real-geolocation` | Mapa com mira, coordenadas, receptor, pedido de GPS, falha ou recusa, alvo e posição de teste quando habilitados na definição. O teclado pode ativar o centro da mira. |
 

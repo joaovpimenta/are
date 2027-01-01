@@ -26,6 +26,9 @@ import { toObjectThemeStyle, toThreeTheme } from '../../theme';
 import { HardwareButton } from '../hardware/HardwareButton';
 import { HardwareLabel } from '../hardware/HardwareLabel';
 import { Beading, AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
+import { InstrumentBoundary, supportsWebGL } from '../hardware/Instrument';
+import { Piano } from './Piano';
+import { PianoKeys3D } from './PianoKeys3D';
 import { Keypad3D } from '../keypad/Keypad3D';
 
 export type LockVisualStatus = 'pending' | 'active' | 'solved' | 'error';
@@ -57,6 +60,7 @@ const styles = stylex.create({
     height: 'clamp(248px, min(78vw, 58vh), 490px)', overflow: 'hidden',
     touchAction: 'pan-y',
   },
+  piano: { width: 'min(100%, 640px)', justifySelf: 'center' },
   portrait: { height: 'clamp(374px, min(113vw, 59vh), 530px)' },
   canvas: { touchAction: 'pan-y' },
   loading: {
@@ -153,7 +157,7 @@ function ResponsiveCamera({ kind }: { kind: LockDefinition['kind'] }) {
 
   useEffect(() => {
     const aspect = size.width / Math.max(1, size.height);
-    camera.position.z = kind === 'numeric' ? Math.max(7.5, 6 / aspect) : Math.max(7.7, (kind === 'musical' ? 10.7 : 9.2) / aspect);
+    camera.position.z = kind === 'numeric' ? Math.max(7.5, 6 / aspect) : Math.max(7.7, 9.2 / aspect);
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, invalidate, kind, size.height, size.width]);
@@ -583,26 +587,6 @@ function ColorLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
   );
 }
 
-function PianoLock3D(props: LockObject3DProps & { palette: ThreeTheme }) {
-  const { palette, theme, sequence, status, options, onChoose, onSubmit, onClear } = props;
-  return (
-    <DeviceHousing palette={palette} status={status} width={6.4}>
-      <SequenceReadout sequence={sequence} theme={theme} />
-      <RoundedBox args={[5.55, 1.62, 0.2]} radius={0.1} smoothness={4} position={[0, -0.02, 0.02]}>
-        <meshStandardMaterial color={palette.metalDark} metalness={0.72} roughness={0.3} />
-      </RoundedBox>
-      {options.map((option, index) => (
-        <PhysicalButton
-          key={option} label={option.replace('4', '')} position={[(index - 3) * 0.73, -0.02, 0.18]}
-          palette={palette} theme={theme} color={palette.label} onPress={() => onChoose(option)}
-          disabled={status === 'solved'} size={[0.64, 1.34, 0.2]} labelDistance={6.2}
-        />
-      ))}
-      <ActionBar palette={palette} theme={theme} status={status} onSubmit={onSubmit} onClear={onClear} />
-    </DeviceHousing>
-  );
-}
-
 function TerminalLock3D(props: LockObject3DProps & { palette: ThreeTheme; login?: boolean }) {
   const { palette, theme, status, text, secondaryText, onTextChange, onSecondaryTextChange, onSubmit, onClear, login = false } = props;
   return (
@@ -829,7 +813,6 @@ function LockSceneContent(props: LockObject3DProps) {
   if (props.definition.kind === 'direction') return <DirectionLock3D {...common} />;
   if (props.definition.kind === 'compass') return <CompassLock3D {...common} />;
   if (props.definition.kind === 'colors') return <ColorLock3D {...common} />;
-  if (props.definition.kind === 'musical') return <PianoLock3D {...common} />;
   if (props.definition.kind === 'password') return <TerminalLock3D {...common} />;
   if (props.definition.kind === 'login') return <TerminalLock3D {...common} login />;
   if (props.definition.kind === 'switches') return <SwitchBoard3D {...common} />;
@@ -860,6 +843,16 @@ export function LockObject3D(props: LockObject3DProps) {
     return () => observer.disconnect();
   }, []);
 
+  if (props.definition.kind === 'musical') {
+    return <div ref={host} {...stylex.props(styles.piano)} style={toObjectThemeStyle(props.theme)} data-three-lock="musical">
+      <InstrumentBoundary fallback={<Piano {...props} />}>
+        <Piano {...props} renderDepth={visible && supportsWebGL()
+          ? keys => <PianoKeys3D {...keys} theme={props.theme} reducedMotion={props.reducedMotion} />
+          : undefined} />
+      </InstrumentBoundary>
+    </div>;
+  }
+
   return (
     <div ref={host} {...stylex.props(styles.canvasShell, props.definition.kind === 'numeric' && styles.portrait)} style={toObjectThemeStyle(props.theme)} data-three-lock={props.definition.kind}>
       {visible ? (
@@ -869,7 +862,7 @@ export function LockObject3D(props: LockObject3DProps) {
           fallback={<div {...stylex.props(styles.loading)}>WebGL indisponível. Use os controles alternativos acessíveis abaixo.</div>}
           shadows="percentage"
           frameloop="demand"
-          camera={{ position: [0, 0.12, props.definition.kind === 'musical' ? 8.6 : 7.7], fov: 38 }}
+          camera={{ position: [0, 0.12, 7.7], fov: 38 }}
           dpr={quality.dpr}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >

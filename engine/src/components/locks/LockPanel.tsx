@@ -66,7 +66,6 @@ const styles = stylex.create({
   purple: { backgroundColor: '#7447a5' }, orange: { backgroundColor: '#a84914' },
   pink: { backgroundColor: '#a84878' }, cyan: { backgroundColor: '#147889' },
   white: { backgroundColor: '#dadfe6', color: '#111821', textShadow: 'none' }, black: { backgroundColor: '#111318' },
-  pianoKey: { minHeight: 112, alignContent: 'end', paddingBottom: 13 },
   sequence: {
     minHeight: 42, display: 'flex', alignItems: 'center', gap: 6, padding: 8, borderRadius: 10,
     color: 'var(--print-ink)', backgroundColor: 'var(--print-light)',
@@ -92,6 +91,7 @@ const styles = stylex.create({
   coordinates: { margin: 0, color: 'var(--print-ink)', fontSize: 12 },
   controls: { display: 'flex', gap: 8, flexWrap: 'wrap' },
   feedback: { margin: 0, minHeight: 24, color: 'var(--object-muted)', textAlign: 'center', fontSize: 17 },
+  announced: { position: 'absolute', clipPath: 'inset(50%)', width: 1, height: 1, overflow: 'hidden' },
   feedbackError: { color: 'var(--object-danger)' }, feedbackSolved: { color: 'var(--object-success)' },
   fallback: { padding: 6, width: 'min(580px, 100%)', justifySelf: 'center' },
   fallbackSummary: { minHeight: 46, padding: '10px 8px', textAlign: 'center', cursor: 'pointer', fontSize: 16, fontWeight: 750, ':focus-visible': focusRing },
@@ -117,33 +117,12 @@ const defaultOptions: Partial<Record<LockDefinition['kind'], readonly string[]>>
   'grid-5x5': Array.from({ length: 25 }, (_, index) => String(index + 1)),
 };
 
-const noteFrequencies: Record<string, number> = {
-  'Dó4': 261.63, 'Ré4': 293.66, 'Mi4': 329.63, 'Fá4': 349.23, 'Sol4': 392, 'Lá4': 440, 'Si4': 493.88,
-};
-
 type CompassDeviceOrientationEvent = Event & {
   alpha: number | null;
   absolute: boolean;
   webkitCompassHeading?: number;
   webkitCompassAccuracy?: number;
 };
-
-function playNote(note: string) {
-  if (typeof window === 'undefined') return;
-  const AudioContextClass = window.AudioContext;
-  if (!AudioContextClass || !noteFrequencies[note]) return;
-  const context = new AudioContextClass();
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  oscillator.frequency.value = noteFrequencies[note];
-  gain.gain.setValueAtTime(0.12, context.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, context.currentTime + 0.45);
-  oscillator.connect(gain);
-  gain.connect(context.destination);
-  oscillator.start();
-  oscillator.stop(context.currentTime + 0.45);
-  oscillator.addEventListener('ended', () => void context.close());
-}
 
 function colorStyle(option: string) {
   const value = option.toLocaleLowerCase('pt-BR');
@@ -201,6 +180,18 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
 
   const choose = (value: string) => {
     if (status === 'solved') return;
+    if (definition.kind === 'musical') {
+      const next = status === 'error' ? [value] : [...sequence, value];
+      setSequence(next);
+      if (matchesLockInput(definition, next)) {
+        setStatus('solved'); setMessage('Cadeado aberto. A melodia está completa.'); onSolved?.();
+      } else if (next.length >= definition.solution.length) {
+        setStatus('error'); setMessage('A melodia não confere. Toque a primeira nota para recomeçar.'); onError?.();
+      } else {
+        setStatus('active'); setMessage(next.join(' · ')); onActive?.();
+      }
+      return;
+    }
     markActive();
     if (definition.kind === 'numeric') {
       setText((current) => current + value);
@@ -214,7 +205,6 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
       setSequence((current) => current.includes(value) ? current : [...current, value]);
       return;
     }
-    if (definition.kind === 'musical') playNote(value);
     setSequence((current) => [...current, value]);
   };
 
@@ -357,11 +347,10 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
                 definition.kind === 'pattern' ? styles.point : undefined,
                 definition.kind === 'colors' ? styles.colorCell : undefined,
                 definition.kind === 'colors' ? colorStyle(option) : undefined,
-                definition.kind === 'musical' ? styles.pianoKey : undefined,
                 selected && toggles ? styles.active : undefined,
               )}
               type="button" key={option} aria-pressed={toggles ? selected : undefined}
-              aria-label={definition.kind === 'musical' ? `Tocar ${option}` : option}
+              aria-label={option}
               disabled={status === 'solved'} onClick={event => { if (definition.kind !== 'pattern' || event.detail === 0) choose(option); }}
             >{option}</button>
           );
@@ -451,35 +440,38 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
     {controls}
   </section>;
 
+  const object = <LockObject3D
+    definition={definition}
+    theme={theme}
+    status={status}
+    text={text}
+    secondaryText={secondaryText}
+    sequence={sequence}
+    coordinates={coordinates}
+    options={options}
+    columns={columns}
+    reducedMotion={reducedMotion}
+    onChoose={choose}
+    onTextChange={(value) => { markActive(); setText(value); }}
+    onSecondaryTextChange={(value) => { markActive(); setSecondaryText(value); }}
+    onSubmit={submit}
+    onClear={clear}
+    onVirtualPoint={chooseVirtualPoint}
+    onReadDeviceLocation={readDeviceLocation}
+    onSelectTestLocation={selectTestLocation}
+  />;
+
   return (
     <div {...stylex.props(styles.shell)} style={variables} data-lock-state={status} role="group" aria-label={title ?? labels[definition.kind]}>
-      {supported ? <InstrumentBoundary fallback={fallback}>
-        {!alternative && <LockObject3D
-          definition={definition}
-          theme={theme}
-          status={status}
-          text={text}
-          secondaryText={secondaryText}
-          sequence={sequence}
-          coordinates={coordinates}
-          options={options}
-          columns={columns}
-          reducedMotion={reducedMotion}
-          onChoose={choose}
-          onTextChange={(value) => { markActive(); setText(value); }}
-          onSecondaryTextChange={(value) => { markActive(); setSecondaryText(value); }}
-          onSubmit={submit}
-          onClear={clear}
-          onVirtualPoint={chooseVirtualPoint}
-          onReadDeviceLocation={readDeviceLocation}
-          onSelectTestLocation={selectTestLocation}
-        />}
+      {definition.kind === 'musical' ? object : supported ? <InstrumentBoundary fallback={fallback}>
+        {!alternative && object}
         <details {...stylex.props(styles.fallback)} open={alternative} onToggle={event => setAlternative(event.currentTarget.open)}>
           <summary {...stylex.props(styles.fallbackSummary)}>{alternative ? 'Voltar ao objeto' : 'Controles alternativos acessíveis'}</summary>
           <div {...stylex.props(book.paper)}>{controls}</div>
         </details>
       </InstrumentBoundary> : fallback}
-      <p {...stylex.props(styles.feedback, status === 'error' ? styles.feedbackError : undefined, status === 'solved' ? styles.feedbackSolved : undefined)} role="status">{message}</p>
+      <p {...stylex.props(styles.feedback, status === 'error' && styles.feedbackError, status === 'solved' && styles.feedbackSolved,
+        definition.kind === 'musical' && (status === 'pending' || status === 'active') && styles.announced)} role="status">{message}</p>
     </div>
   );
 }

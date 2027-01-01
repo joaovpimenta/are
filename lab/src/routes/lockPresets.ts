@@ -41,9 +41,9 @@ export const LOCK_PRESETS: readonly LockPreset[] = [
     definition: { id: 'colors', kind: 'colors', solution: ['Vermelho', 'Azul', 'Verde', 'Amarelo'], columns: 5 },
   },
   {
-    label: 'Musical', artifact: 'Piano de uma oitava',
-    description: 'Teclas sonoras e rótulos visuais reproduzem uma melodia sem tornar o áudio obrigatório.',
-    instruction: 'Toque as quatro notas da melodia e valide.', solutionLabel: 'Dó4 → Mi4 → Sol4 → Dó4',
+    label: 'Musical', artifact: 'Piano de salão',
+    description: 'A partitura registra as notas mesmo sem áudio. Cada tecla dá um pulso curto em aparelhos compatíveis.',
+    instruction: 'Toque quatro notas. Para recomeçar, toque na partitura.', solutionLabel: 'Dó4 → Mi4 → Sol4 → Dó4',
     definition: { id: 'musical', kind: 'musical', solution: ['Dó4', 'Mi4', 'Sol4', 'Dó4'], columns: 7 },
   },
   {
