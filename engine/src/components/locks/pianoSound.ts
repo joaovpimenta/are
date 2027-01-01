@@ -1,11 +1,11 @@
+import { octave } from '../../mechanisms/piano';
+
 // The same hammer strikes a string and its slightly stretched upper partials.
 // Higher partials die out first. Each strike rings independently of the next.
 const partials = [
   [1, 0.16, 1.65], [2.001, 0.081, 0.96], [3.005, 0.044, 0.62],
   [4.012, 0.022, 0.38], [6.041, 0.016, 0.13],
 ];
-
-export const octave = ['Dó4', 'Dó♯4', 'Ré4', 'Ré♯4', 'Mi4', 'Fá4', 'Fá♯4', 'Sol4', 'Sol♯4', 'Lá4', 'Lá♯4', 'Si4'];
 
 export function pianoSound() {
   let context: AudioContext | undefined;

@@ -23,26 +23,39 @@ for (const plain of [false, true]) {
       dialProbe?: () => { pulses: VibratePattern[]; impacts: number[] };
     }).dialProbe!());
     await expect(ring).toBeVisible();
-    await expect(page.locator('article canvas')).toHaveCount(plain ? 0 : 1);
+    await expect(page.locator('article canvas')).toHaveCount(1);
+    if (plain) await expect(page.locator('article canvas')).toHaveAttribute('data-renderer', 'software');
     await expect(page.getByRole('button', { name: /Aumentar dial|Diminuir dial|controles alternativos/i })).toHaveCount(0);
     const turn = async (digit: number) => {
       const mark = ring.getByRole('button', { name: 'Girar para ' + digit });
       if (process.env.ARE_HAS_TOUCH === '1') await mark.tap();
       else await mark.click();
-      await expect(mark).toHaveAttribute('aria-pressed', 'true');
+      if (digit !== 1) await expect(mark).toHaveAttribute('aria-pressed', 'true');
     };
     await turn(2);
+    await turn(2);
     expect(await probe()).toEqual({ pulses: [], impacts: [] });
-    await turn(3);
-    await turn(3);
+    await expect(ring.getByLabel('Combinação registrada')).toHaveText('22·');
+    await page.getByRole('button', { name: 'Resetar sessão' }).click();
     await turn(7);
+    await turn(3);
+    await turn(1);
     await expect(page.getByRole('img', { name: /Cofre aberto/ })).toBeVisible();
+    if (plain) {
+      const cropped = await page.locator('article canvas').evaluate(node => {
+        const canvas = node as HTMLCanvasElement;
+        const ctx = canvas.getContext('2d')!;
+        return [0, canvas.height - 1].some(y => ctx.getImageData(0, y, canvas.width, 1).data
+          .some((v, i) => i % 4 === 3 && v > 0));
+      });
+      expect(cropped, 'the open door should fit inside the viewport').toBe(false);
+    }
     const { pulses, impacts } = await probe();
-    expect(pulses).toEqual([10, [18, 55, 32]]);
+    expect(pulses).toEqual([10, 10, 10, [18, 55, 32]]);
     // On Chromium inspect the actual Web Audio sample buffers and bolt timing.
     if (browserName === 'chromium') {
-      expect(impacts).toHaveLength(3);
-      expect(impacts[2] - impacts[1]).toBeCloseTo(0.075, 1);
+      expect(impacts).toHaveLength(5);
+      expect(impacts[4] - impacts[3]).toBeCloseTo(0.075, 1);
     }
     await page.getByRole('button', { name: 'Resetar sessão' }).click();
     await expect(ring.locator('output')).toHaveText('02');

@@ -1,4 +1,5 @@
-import { Picture } from '../hardware/Art';
+import { Miniature } from '../hardware/Exhibit';
+import { evidence } from '../hardware/models/evidence';
 import { useFeedback } from '../hardware/feedback';
 import { Evidence } from './Evidence';
 import { book, Icon } from '../folio/Book';
@@ -61,7 +62,7 @@ export function InventoryPanel({ items, selectedId, theme, onSelect }: Inventory
                 data-collected={item.collected === true}
                 onClick={() => { sound('pin'); if (selectedId === undefined) setInspectedId(item.id); onSelect?.(item); }}
               >
-                {item.icon ? <Picture name={item.icon} size="sample" /> : <span {...stylex.props(book.seal)} aria-hidden="true">{item.symbol ?? <Icon name="inventory" />}</span>}
+                {item.icon ? <Miniature theme={theme} pieces={evidence(item.icon)} /> : <span {...stylex.props(book.seal)} aria-hidden="true">{item.symbol ?? <Icon name="inventory" />}</span>}
                 <span>
                   <span>{item.label}</span>
                   <span {...stylex.props(styles.description)}>{item.collected ? 'Encontrado · inspecionar' : 'Inspecionar objeto'}</span>
@@ -74,7 +75,7 @@ export function InventoryPanel({ items, selectedId, theme, onSelect }: Inventory
       <div aria-live="polite" aria-atomic="true">
         {selected && <div {...stylex.props(styles.inspection)}><strong {...stylex.props(book.rubric)}>{selected.label}</strong><p {...stylex.props(styles.detail)}>{selected.description}</p></div>}
       </div>
-      {selected && <Evidence item={selected} />}
+      {selected && <Evidence item={selected} theme={theme} />}
     </section>
   );
 }

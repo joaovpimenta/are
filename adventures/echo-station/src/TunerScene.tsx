@@ -10,14 +10,15 @@ type TunerSceneProps = {
   frequency: number;
   solved: boolean;
   onChange: (value: number) => void;
+  onTuned: () => void;
   onComplete: () => void;
 };
 
-export default function TunerScene({ reducedMotion, frequency, solved, onChange, onComplete }: TunerSceneProps) {
+export default function TunerScene({ reducedMotion, frequency, solved, onChange, onTuned, onComplete }: TunerSceneProps) {
   return (
     <div {...stylex.props(echoStyles.instrument)}>
       <Apparatus label="Rádio de ondas curtas da Echo Station">{flat =>
-        <Tuner3D flat={flat} frequencyLabel="Frequência do rádio" value={frequency} target={echoScenario.targetBand} theme={echoTheme} reducedMotion={reducedMotion} disabled={solved} onChange={onChange} />}
+        <Tuner3D flat={flat} frequencyLabel="Frequência do rádio" value={frequency} target={echoScenario.targetBand} theme={echoTheme} reducedMotion={reducedMotion} disabled={solved} onChange={onChange} onTuned={onTuned} />}
       </Apparatus>
       <p {...stylex.props(echoStyles.status)} role="status">{solved ? 'Sinal estabilizado. Decodificador liberado.' : 'Buscando sinal. Consulte a banda no registro de pistas.'}</p>
       <button {...stylex.props(book.plate, book.wine, echoStyles.button, echoStyles.primary)} type="button" disabled={!solved} onClick={onComplete}>Abrir decodificador</button>

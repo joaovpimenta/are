@@ -16,7 +16,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:interaction": "playwright test tests/e2e/interaction tests/e2e/escape-room.spec.ts",
-    "test:smoke": "playwright test tests/e2e/smoke.spec.ts tests/e2e/pages-smoke.spec.ts tests/e2e/escape-room.spec.ts",
+    "test:smoke": "playwright test tests/e2e/smoke.spec.ts tests/e2e/pages-smoke.spec.ts tests/e2e/escape-room.spec.ts tests/e2e/room.spec.ts tests/e2e/folio.spec.ts",
     "serve:dist": "node scripts/serve-dist.mjs",
     "bundle:check": "node scripts/check-bundle.mjs",
     "build": "node scripts/build.mjs",

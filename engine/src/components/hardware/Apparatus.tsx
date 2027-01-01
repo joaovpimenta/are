@@ -1,97 +1,122 @@
 import * as stylex from '@stylexjs/stylex';
-import { useTexture } from '@react-three/drei';
-import { useThree } from '@react-three/fiber';
-import { Suspense, useRef, type ReactNode } from 'react';
-import { SRGBColorSpace } from 'three';
-import { beginGesture, moveGesture, isTapGesture, type GestureState } from '../../input/gesture';
-import { capturePointer, releasePointer } from '../../input/pointerCapture';
-import { toObjectThemeStyle, toThreeTheme, type AreTheme } from '../../theme';
-import { objectArt, Picture, type Plate } from './Art';
+import { useFrame, useThree } from '@react-three/fiber';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
+import type { Group, MeshPhongMaterial } from 'three';
+import { prefersReducedMotion } from '../../core/reducedMotion';
+import { nearestDialAngle } from '../../mechanisms/dial';
+import { toObjectThemeStyle, type AreTheme } from '../../theme';
 import { HardwareViewport } from './HardwareViewport';
-import { InstrumentBoundary, supportsWebGL } from './Instrument';
+import { InstrumentBoundary, supportsWebGL, usesSoftwareDriver } from './Instrument';
+import { forge, type Piece } from './Workshop';
+import { studioMaterial } from './finishes';
+import { azimuth, inclination, renderSoftware } from './software';
 
-export type Fitting = {
-  x: number; y: number; radius: number; lit?: boolean; shape?: 'lens' | 'key' | 'pin' | 'slot';
-  press?: () => void;
-};
-type Surface = {
-  name: Plate; theme: AreTheme; parts?: readonly Fitting[]; children: ReactNode; flat?: boolean;
-};
-
+export const ActiveInstrument = createContext(true);
+export const InstrumentMotion = createContext<boolean | undefined>(undefined);
+export function useReducedInstrumentMotion(value?:boolean) {
+  const inherited = useContext(InstrumentMotion);
+  return value ?? inherited ?? prefersReducedMotion();
+}
 const styles = stylex.create({
-  box: { width: 'min(100%, 458px)', minWidth: 0, aspectRatio: '1', position: 'relative', justifySelf: 'center', marginInline: 'auto',
-    borderRadius: '2%', overflow: 'hidden', boxShadow: '0 6px 12px #1006027a' },
+  box: { width: 'min(100%, 458px)', minWidth: 0, aspectRatio: '1', position: 'relative', justifySelf: 'center', marginInline: 'auto' },
   face: { width: '100%', height: '100%', position: 'relative', containerType: 'inline-size', userSelect: 'none', pointerEvents: 'none' },
-  depth: { position: 'absolute', inset: 0, pointerEvents: 'auto' },
+  depth: { position: 'absolute', inset: 0, filter: 'drop-shadow(1cqw 2cqw 1.8cqw #10060191)', pointerEvents: 'auto' },
+  canvas: { width: '100%', height: '100%', display: 'block', touchAction: 'pan-y' },
 });
 
-function Backing({ name }: { name: Plate }) {
-  const plate = useTexture(objectArt(name));
-  plate.colorSpace = SRGBColorSpace;
-  return <mesh position={[0, 0, 0]}>
-    <planeGeometry args={[100, 100]} />
-    <meshBasicMaterial map={plate} toneMapped={false} />
-  </mesh>;
-}
+type JointProps = { piece: Piece; theme: AreTheme; material: MeshPhongMaterial; instant: boolean };
 
-function Part({ piece, theme }: { piece: Fitting; theme: AreTheme }) {
-  const { x, y, radius, lit, shape, press } = piece;
-  const colors = toThreeTheme(theme);
-  const hold = useRef<GestureState | null>(null);
-  return <group position={[x - 50, 50 - y, 0.05]}>
-    {shape && <mesh rotation={[Math.PI / 2, 0, 0]}>
-      {shape === 'slot' ? <boxGeometry args={[radius * 2, 0.35, radius * 2]} />
-        : shape === 'pin' ? <sphereGeometry args={[radius, 24, 16]} />
-          : <cylinderGeometry args={[radius, radius * 1.04, 0.55, 40]} />}
-      <meshStandardMaterial color={lit ? colors.metalLight : shape === 'lens' ? colors.accentSoft : colors.metal}
-        metalness={0.47} roughness={0.24} emissive={lit ? colors.glow : colors.metalDark} emissiveIntensity={lit ? 0.66 : 0.08} />
-    </mesh>}
-    {press && <mesh name="engraved-target" position={[0, 0, 0.1]}
-      onPointerDown={e => {
-        if (!e.nativeEvent.isPrimary || e.button !== 0) return;
-        e.stopPropagation();
-        hold.current = beginGesture('press', e.nativeEvent);
-        capturePointer(e.target, e.pointerId);
-      }}
-      onPointerMove={e => { if (hold.current) hold.current = moveGesture(hold.current, e.nativeEvent); }}
-      onPointerCancel={() => { hold.current = null; }}
-      onLostPointerCapture={() => { hold.current = null; }}
-      onPointerUp={e => {
-        if (!hold.current || hold.current.pointerId !== e.pointerId) return;
-        const tap = isTapGesture(moveGesture(hold.current, e.nativeEvent));
-        hold.current = null;
-        releasePointer(e.target, e.pointerId);
-        if (tap) press();
-      }}>
-      <planeGeometry args={[radius * 2, radius * 2]} />
-      <meshBasicMaterial transparent opacity={0} depthWrite={false} />
-    </mesh>}
+function Joint({ piece, ...props }: JointProps) {
+  const { theme, material, instant } = props;
+  const { x = 0, y = 0, z = 0, turn = 0, tilt = 0, swing = 0, scale = 1, speed = 23 } = piece;
+  const geometry = useMemo(() => forge(piece.draw, theme, false, usesSoftwareDriver()), [piece.draw, theme]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const group = useRef<Group>(null);
+  const initial = useRef({ x, y, z, turn, tilt, swing, scale });
+  const refresh = useThree(state => state.invalidate);
+  const firstFrame = useRef(true);
+  useLayoutEffect(() => { firstFrame.current = true; refresh(); }, [x,y,z,turn,tilt,swing,scale,instant,refresh]);
+  useFrame(({ invalidate }, dt) => {
+    const object = group.current!;
+    let moving = false;
+    // A demand loop's first delta includes idle time. Subsequent frames use
+    // elapsed time, so a slow device cannot stretch one click over seconds.
+    const elapsed = firstFrame.current && !usesSoftwareDriver() ? Math.min(dt,.04) : dt;
+    firstFrame.current = false;
+    function move(from: number, to: number) {
+      if (instant || !speed || Math.abs(to - from) < .001) return to;
+      const next = from + (to - from) * (1 - Math.exp(-speed * elapsed));
+      if (Math.abs(to-next) < .001) return to;
+      moving = true;
+      return next;
+    }
+    const p = object.position, r = object.rotation;
+    p.set(move(p.x,x), move(p.y,-y), move(p.z,z));
+    object.scale.setScalar(move(object.scale.x,scale));
+    r.set(move(r.x,nearestDialAngle(r.x,tilt)), move(r.y,swing), move(r.z,nearestDialAngle(r.z,-turn)), 'ZYX');
+    if (moving) invalidate();
+  });
+  const at = initial.current;
+  return <group ref={group} scale={at.scale} position={[at.x,-at.y,at.z]} rotation={[at.tilt,at.swing,-at.turn,'ZYX']}>
+    <mesh geometry={geometry} material={material} castShadow receiveShadow dispose={null} />
+    {piece.children?.map((p,i) => <Joint key={i} piece={p} {...props} />)}
   </group>;
 }
 
-// One square coordinate space for the raycaster and the native controls.
-// Keep focus and pointer capture when the 3D layer goes to sleep off screen.
-function Mounted({ name, theme, parts }: Omit<Surface, 'children'>) {
-  const { viewport, camera } = useThree();
-  const view = viewport.getCurrentViewport(camera);
-  return <group quaternion={camera.quaternion} scale={Math.min(view.width, view.height) / 100}>
-    <Suspense fallback={null}><Backing name={name} /></Suspense>
-    {parts?.map((piece, i) => <Part key={i} piece={piece} theme={theme} />)}
+export function Assembly({ pieces, theme, instant }: { pieces: Piece[]; theme: AreTheme; instant: boolean }) {
+  const material = useMemo(studioMaterial, []);
+  useEffect(() => () => material.dispose(), [material]);
+  return <group rotation={[inclination, azimuth, 0]}>
+    <group position={[-50, 50, 0]}>
+      {pieces.map((piece,i) => <Joint key={i} piece={piece} theme={theme} material={material} instant={instant} />)}
+    </group>
   </group>;
 }
 
-export function Surface({ children, ...props }: Surface) {
-  return <div {...stylex.props(styles.face)} style={toObjectThemeStyle(props.theme)}>
-    <Picture name={props.name} size="laid" />
-    {!props.flat && <div {...stylex.props(styles.depth)}>
-      <HardwareViewport minAspect={1} ariaLabel="Relevo do instrumento"><Mounted {...props} /></HardwareViewport>
+export function Projection({ pieces, theme, small = false, miniature = false }: { pieces: Piece[]; theme: AreTheme; small?: boolean; miniature?: boolean }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    const target = canvas.current;
+    if (!target || typeof CanvasRenderingContext2D === 'undefined') return;
+    const paint = () => renderSoftware(target, pieces, theme, Math.min(small ? 220 : 640, Math.round(target.clientWidth * 1.5)), small || miniature);
+    paint();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (target.width !== Math.min(small ? 220 : 640, Math.round(target.clientWidth * 1.5))) paint();
+    });
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [pieces, theme, small, miniature]);
+  return <canvas ref={canvas} {...stylex.props(styles.canvas)} aria-hidden="true" data-renderer="software" />;
+}
+
+type SurfaceProps = {
+  pieces: Piece[]; theme: AreTheme; children?: ReactNode; flat?: boolean; reducedMotion?: boolean;
+  rayTarget?: ReactNode; label?: string;
+};
+
+export function Surface({ pieces, children, theme, flat, reducedMotion, rayTarget, label = 'Mecanismo 3D' }: SurfaceProps) {
+  const active = useContext(ActiveInstrument);
+  const instant = useReducedInstrumentMotion(reducedMotion);
+  return <div {...stylex.props(styles.face)} style={toObjectThemeStyle(theme)}>
+    {active && <div {...stylex.props(styles.depth)}>
+      {flat ? <Projection pieces={pieces} theme={theme} /> :
+        <HardwareViewport ariaLabel={label}>
+          <Assembly pieces={pieces} theme={theme} instant={instant} />
+          {rayTarget}
+        </HardwareViewport>}
     </div>}
     {children}
   </div>;
 }
 
+// Native controls stay mounted when scrolling the archive. Only the renderer
+// sleeps, so focus, entered values and pointer ownership survive a remount.
 export function Apparatus({ label, active = true, children }: { label: string; active?: boolean; children: (flat: boolean) => ReactNode }) {
+  const visible = useContext(ActiveInstrument);
   return <div {...stylex.props(styles.box)} aria-label={label}>
-    <InstrumentBoundary fallback={children(true)}>{children(!active || !supportsWebGL())}</InstrumentBoundary>
+    <ActiveInstrument.Provider value={active && visible}>
+      <InstrumentBoundary fallback={children(true)}>{children(!supportsWebGL())}</InstrumentBoundary>
+    </ActiveInstrument.Provider>
   </div>;
 }

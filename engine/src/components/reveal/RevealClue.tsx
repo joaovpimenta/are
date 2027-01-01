@@ -1,4 +1,5 @@
-import { Picture } from '../hardware/Art';
+import { Miniature } from '../hardware/Exhibit';
+import { evidence } from '../hardware/models/evidence';
 import { useFeedback } from '../hardware/feedback';
 import { book, Icon } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
@@ -50,7 +51,7 @@ export function RevealClue({ title, teaser, content, theme, resetKey = 0, onReve
       <h3 {...stylex.props(clueStyles.title)}><Icon name="reveal" />{title}</h3>
       <p {...stylex.props(clueStyles.teaser)}>{teaser}</p>
       <button {...stylex.props(clueStyles.seal)} type="button" onClick={reveal} aria-expanded={open} aria-controls={contentId}>
-        <Picture name={open ? 'lens' : 'seal'} />
+        <Miniature theme={theme} pieces={evidence(open ? 'lens' : 'seal')} size="full" />
         <span {...stylex.props(book.plate, clueStyles.ribbon)}>{open ? 'Ocultar pista' : revealed ? 'Mostrar pista' : 'Revelar pista'}</span>
       </button>
       <div id={contentId} aria-live="polite">{open && <p {...stylex.props(clueStyles.content)}>{content}</p>}</div>

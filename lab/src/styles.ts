@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 
 export const labStyles = stylex.create({
+  immersive: { padding: 0, backgroundImage: 'radial-gradient(ellipse at 50% 45%,var(--object-surface-raised) 0%, var(--print-desk) 72%)', backgroundBlendMode:'normal' },
   shell: { width: 'min(1180px, 100%)', marginInline: 'auto' },
   topbar: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', borderBottomWidth: 3, borderBottomStyle: 'double', borderBottomColor: 'var(--object-metal)', paddingBottom: 10, marginBottom: 18 },
   brand: { fontSize: 22, color: 'var(--object-accent)', paddingInline: 0 },

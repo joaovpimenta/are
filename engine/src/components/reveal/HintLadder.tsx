@@ -10,6 +10,7 @@ type HintLadderProps = {
   hints: readonly string[];
   solution: string;
   theme?: AreTheme;
+  heading?: 'h2' | 'h3';
   resetKey?: number | string;
 };
 
@@ -18,7 +19,7 @@ const styles = stylex.create({
   actions: { display: 'flex', gap: 8, flexWrap: 'wrap' },
 });
 
-function HintSteps({ hints, solution, theme }: HintLadderProps) {
+function HintSteps({ hints, solution, theme, heading: Heading = 'h3' }: HintLadderProps) {
   const sound = useFeedback();
   const [count, setCount] = useState(0);
   const [showSolution, setShowSolution] = useState(false);
@@ -26,7 +27,7 @@ function HintSteps({ hints, solution, theme }: HintLadderProps) {
   const solutionId = useId();
   return (
     <section {...stylex.props(book.paper, book.note)} style={theme ? toObjectThemeStyle(theme) : undefined} aria-label="Ajuda do enigma">
-      <h3 {...stylex.props(clueStyles.title)}><Icon name="reveal" />Precisa de uma dica?</h3>
+      <Heading {...stylex.props(clueStyles.title)}><Icon name="reveal" />Precisa de uma dica?</Heading>
       <p {...stylex.props(clueStyles.teaser)}>Revele uma dica por vez. A solução completa só aparece se você pedir.</p>
       <div id={hintsId} aria-live="polite" aria-relevant="additions">
         {count > 0 && <ol {...stylex.props(styles.list)}>{hints.slice(0, count).map((hint, index) => <li key={index}>{hint}</li>)}</ol>}

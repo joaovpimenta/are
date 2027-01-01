@@ -1,21 +1,27 @@
 import { expect, test } from './fixtures';
 import { LOCK_PRESETS } from '../../lab/src/routes/lockPresets';
 
-test('Every lock can be opened without a canvas or a device permission at 320px', async ({ page }) => {
+test('Every lock can be opened without WebGL or a device permission at 320px', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 320, height: 640 });
   await page.addInitScript(() => {
-    Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: () => null });
+    Object.defineProperty(window, 'WebGL2RenderingContext', { value: undefined });
     Object.defineProperty(window, 'AudioContext', { value: undefined });
   });
   await page.goto('/are/lab/locks/');
   for (const { definition } of LOCK_PRESETS) {
     const section = page.locator('#lock-' + definition.id);
-    await expect(section.locator('canvas')).toHaveCount(0);
+    await section.scrollIntoViewIfNeeded();
+    const projection = section.locator('canvas[data-renderer="software"]');
+    await expect(projection).toBeVisible();
+    await expect.poll(() => projection.evaluate(canvas => {
+      const c = canvas as HTMLCanvasElement;
+      return c.getContext('2d')!.getImageData(0,0,c.width,c.height).data.some(value => value > 0);
+    })).toBe(true);
+    await expect(section.locator('img')).toHaveCount(0);
     if (definition.kind === 'musical') {
       await expect(section.getByRole('group', { name: 'Teclas do piano' }).getByRole('button')).toHaveCount(12);
     } else {
-      await expect(section.locator('[data-three-lock] img')).toBeVisible();
       await expect(section.getByRole('button', { name: 'Validar' })).toHaveCount(definition.kind === 'compass' ? 0 : 1);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -77,9 +83,14 @@ test('The evidence tray, transmission and marks remain operable with the keyboar
     await page.getByRole('button', { name: new RegExp('Símbolo ' + symbol) }).press('Space');
   }
   await expect(page.getByText('Sequência correta.')).toBeVisible();
-  await page.getByRole('link', { name: 'Switch bank' }).click();
-  for (const name of [/NORTE:/, /SUL:/]) await page.getByRole('button', { name }).press('Space');
-  await expect(page.getByText('Combinação correta.')).toBeVisible();
+  await page.getByRole('link', { name: 'Fios cruzados' }).click();
+  const socket = (n: number) => page.getByRole('button', { name: new RegExp('^Tomada ' + n + ',') });
+  await socket(1).press('Space');
+  await expect(page.getByText('Sob o fio marfim')).toBeVisible();
+  await expect(socket(1)).toHaveAttribute('aria-pressed', 'false');
+  // Take the other free end first. This is a second route to the same clue.
+  for (const n of [3, 7, 1, 3, 11, 6, 7, 11]) await socket(n).press('Space');
+  await expect(page.getByRole('button', { name: /Levar a fita/ })).toBeVisible();
   await page.getByRole('link', { name: 'Reveal' }).click();
   await page.getByRole('button', { name: 'Revelar pista' }).press('Enter');
   await expect(page.getByText(/FREQUÊNCIA 73/)).toBeVisible();

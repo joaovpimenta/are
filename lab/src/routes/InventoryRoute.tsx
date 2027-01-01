@@ -1,4 +1,3 @@
-import { Engraving } from './Engraving';
 import * as stylex from '@stylexjs/stylex';
 import { InventoryPanel } from '@are/engine/components/inventory/InventoryPanel';
 import { useEffect, useMemo } from 'react';
@@ -15,7 +14,6 @@ const artifacts = [
 export function InventoryRoute({ entry, theme, session, snapshot }: LabRouteProps) {
   const items = useMemo(() => artifacts.map((artifact) => ({
     ...artifact,
-    illustration: <Engraving icon={artifact.icon} />,
     collected: snapshot.inventory.includes(artifact.id),
   })), [snapshot.inventory]);
 

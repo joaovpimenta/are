@@ -1,89 +1,114 @@
-# Livro de campo do ARE
+# O livro de Echo Station
 
-A comparação parte do ARE em `4baa886` e do Sofia Holmes em `24b527f`. A referência visual foi o livro fechado, o convite aberto e as cenas de leitura e encaixe de “Os Dançarinos de Papel”. A primeira tarefa de quem joga é reconhecer o objeto que pode tocar. A segunda é entender o que mudou depois do toque. No Lab, também é preciso conseguir testar uma peça de forma isolada.
+## Entrar na sala
 
-O ARE mantém o catálogo gerado pelos manifestos, os nomes dos mecanismos no Lab, as regras, as soluções e o texto da aventura. O relevo da torre de rádio, a rosa dos ventos, os desenhos das evidências e os ícones foram feitos para a estação. As ilustrações, personagens e cenas do Sofia Holmes aparecem somente nas imagens de referência da revisão local. As duas fontes livres acompanham as respectivas licenças OFL em `engine/public/folio`.
+Na prévia local, [are.local](http://are.local/) abre a sala. No build comum, o endereço é `/lab/sala/` ou `/are/lab/sala/`. O catálogo continua na raiz do build e pode ser aberto no endereço [are.local/index.html](http://are.local/index.html) na prévia. A opção **Entrar na sala 3D** também fica no índice do Lab.
 
-## O que orientou a composição
+Arraste o livro para os lados ou use as setas para virar a sala. O olho alterna entre a vista frontal e a vista de cima. Cada peça abre para exame. Use o botão de retorno ou Escape para voltar à mesma bancada. O ícone do livro abre o índice, com os ajustes de tema, movimento e reinício. A sala conserva os testes iniciados enquanto estiver aberta. A aventura tem seu próprio progresso salvo.
 
-| Exemplo observado no Sofia Holmes | Aplicação no ARE |
+## O receptor de mesa
+
+A [fotografia do Bendix 526](https://retroradiofarm.com/cdn/shop/products/Bendix526_01_2000x.jpg?v=1663775924) orientou o perfil do gabinete, o tecido atrás das nervuras e a escala inclinada. A manopla âmbar ficou maior para admitir um giro curto com o polegar. Só a manopla direita sintoniza. O mostrador e os algarismos têm geometria própria. O brilho da resina segue as curvas do gabinete. A fotografia serve de referência externa e não faz parte do jogo.
+
+## A pista da central
+
+O carretel do registro ficou preso nos fios da central. Cada ponto no plugue também aparece na outra extremidade do mesmo cabo. Para liberá-lo, comece pelo cabo que está por cima. Arraste uma ponta até uma tomada livre com caminho desimpedido ou toque primeiro na ponta e depois na tomada. As setas percorrem o mostrador, Espaço ou Enter escolhem e Esc devolve o plugue. Soltar fora do painel ou em uma tomada ocupada mantém o circuito anterior.
+
+A [mesa de pinos da HD SofT](https://hdsoft.fi/en/games/untangle-game/) orientou o gesto de mover uma extremidade por vez. O [Untangle de Simon Tatham](https://www.chiark.greenend.org.uk/~sgtatham/puzzles/java/untangle.html) orientou a condição de vitória. No ARE, os cabos estão sempre conectados e todos os encaixes formam um círculo. Duas linhas se cruzam quando as quatro pontas aparecem alternadas no aro. A ordem em profundidade define qual cabo está preso. Ao tocar num cabo coberto, os aros destacam as pontas do fio que o prende. O plugue para ao tocar outro cabo. Uma lingueta de latão cobre as tomadas livres sem passagem. A regra é a mesma para arrasto, toque e teclado.
+
+Na montagem inicial, os dois plugues marfim estão livres. Leve 10 para 6, 3 para 7, 1 para 3 e 5 para 10. Outra saída é mover 3 para 7, 1 para 3, 11 para 6 e 7 para 11. Depois da primeira jogada da primeira solução, 3 para 10 fica bloqueado. Esse movimento tentaria trocar dois cruzamentos por outros dois. A fita aparece ao zerar os cruzamentos, qualquer que seja a sequência. Toque nela para abrir os cilindros com a indicação de Vale. Volte pelo índice para conferir a disposição final. O reinício do Lab restaura a posição inicial. Aventuras que usam chaves booleanas continuam podendo importar `SwitchGroup`.
+
+## O que veio da referência
+
+A linha de base é o ARE em `4baa886`. O estágio intermediário com as peças de época está em `a0348cc`. A referência foi **Os Dançarinos de Papel** do Sofia Holmes em `24b527f`. A leitura da implementação e das telas do livro orientou a composição. A estação tem cenário, personagem, pistas e modelos próprios.
+
+| Exemplo observado | Decisão no ARE | O que verificar |
+| --- | --- | --- |
+| Capa e convite em `livro.css`, `livro.js` e `convite.css` | Couro verde, títulos de abertura em Alex Brush, carta em creme, filete duplo e tinta vinho. O emblema combina a antena da estação e a rosa dos ventos. | A carta acompanha a capa em tela larga e passa para baixo no celular. |
+| Palco, páginas e oficina em `palco.js`, `papel.js`, `paginas.js` e `oficina.js` | Livro aberto com lombada, folhas filetadas, marcador e paredes articuladas. A janela noturna, a estante e as luminárias situam a operadora Vale na estação. A oficina tem cabos, a cartografia tem cartas enroladas e o arquivo tem gavetas. | As quatro páginas têm enquadramentos frontal e superior. A bancada se dobra sobre a folha antes que a próxima se levante. Em movimento reduzido, a troca acontece ao fim do gesto. O título e os alvos seguem a bancada atual. |
+| Fala e bilhete em `bilhete.js` e nas telas de leitura | Alegreya para fala, instrução e algarismos. Retrato e uma fala breve no papel junto à cena. Ícones de traço simples indicam livro, vista, próximo lado e retorno. | O papel deixa as peças livres para o toque. O texto tem espaço para quebrar e os rótulos continuam legíveis na tela pequena. |
+| Disco e gestos em `disco.js` e `gestos.js` | O ponto de pega pertence à peça. O rádio tem uma manopla à direita. O cofre tem um puxador com seta e três janelas. A ponta do cabo para na primeira obstrução. | A leitura está no instrumento. A página ainda rola quando o gesto começa fora da peça móvel. |
+| Exame, pistas e arquivo em `exame.css`, `examinar.js`, `dicas.js` e `arquivo.js` | Seleção na bandeja, ampliação e rotação da evidência, sequência de dicas e solução recolhida. O histórico técnico fica na ficha de teste. | Enter e Escape preservam o foco. Um estado concluído fica marcado no livro e no índice. |
+
+## Inventário das páginas
+
+O build gera o catálogo, a aventura Echo Station e o Lab com treze rotas filhas. O mesmo código pode ser aberto na raiz de um host ou sob o prefixo `/are/`.
+
+| Rota | Componentes, variações e estados |
 | --- | --- |
-| Capa de couro e folha clara em `docs/livro.css`, `livro.js` e `convite.css` | Capa verde com gravação própria e filete duplo. Carta ao lado em tela larga, abaixo no celular. O título manuscrito marca a entrada na aventura. A folha já oferece a ação de jogar. |
-| Bilhete com chamada curta em `bilhete.js` e texto de cena do livro | Alegreya para títulos, instruções e números. Alex Brush fica nos títulos de abertura. Rubrica vinho, texto escuro em creme e contraste claro sobre o fundo da estação. A leitura não exige rotação da tela. |
-| Lupa, detalhe e retorno em `exame.css` e `examinar.js` | A seleção fica na bandeja. Uma gravura opcional abre em diálogo nativo com legenda, fechamento por botão ou Escape e retorno do foco. O Lab fornece as gravuras, o motor fornece a inspeção. |
-| Índice, página atual e fala junto ao objeto em `livro.css`, `dicas.js` e `arquivo.js` do caso | Índice de mecanismos, numeração e legenda de cada etapa, instruções junto à peça, dicas graduais e solução separada. A telemetria fica na ficha e no histórico expansíveis. |
-| Roda, gestos e iluminação em `disco.js`, `gestos.js`, `palco.js` e `papel.js` | Disco com graduação, molduras de latão, parafusos, cilindros, alavancas e lâmpadas. A câmera enquadra o objeto na largura disponível. O gesto opera a peça e a rolagem vertical continua disponível. O foco acompanha cada alvo no objeto. |
+| `/` | Catálogo por manifesto, ausência de aventuras, capa, emblema, carta, acesso ao Lab e abertura da aventura. |
+| `/lab/` | LabHarness, Overview e MechanismIndex. Índice em uma ou duas colunas, miniaturas, mecanismo atual, pendente, ativo, incorreto ou resolvido, progresso, histórico de eventos, reinício, temas verde e âmbar e movimento reduzido. |
+| `/lab/sala/` | Room e Stage. Quatro bancadas, 24 alvos, passagem por arrasto, setas ou teclado, vista superior, índice, seleção, diálogo de inspeção, solução opcional, retorno e progresso. |
+| `/lab/keypad/` | Keypad3D. Teclas de 1 a 9 em três fileiras, zero e limpeza na base. O vermelho identifica a tecla de limpar. A alavanca da direita registra a conta por toque ou arrasto e Enter faz a mesma operação. Vazio, repetição, apagar, confirmar, erro temporário, bloqueio e reinício. O código da mesa é 1984. |
+| `/lab/dial/` | SafeDial, Dial3D e DialFace. Puxador e graduações de 0 a 9, setas e confirmação, roda, arrasto pelos dois sentidos, passagem pelo zero e cancelamento. Cada parada preenche uma janela. Ao errar, o próximo número inicia nova combinação. 7 → 3 → 1 abre a porta. |
+| `/lab/tuner/` | Tuner3D. Alto-falante à esquerda e sintonizador à direita. A agulha mostra a banda. A busca admite giro, toque na graduação da manopla e setas. Solte entre 72 e 74 e aguarde um segundo na mesma posição. Mover, segurar ou sair do exame interrompe a espera. |
+| `/lab/levers/` | LeverConsole3D. Facas articuladas fazem contato sobre isoladores de porcelana. O punho move a própria lâmina. Toque, arrasto ou espaço. Norte e sul fecham o circuito. |
+| `/lab/cipher/` | CipherRotor3D. Três tambores com os dez algarismos na superfície. O arrasto move a gravação e o toque no vizinho avança um encaixe. Verifique a passagem de 9 para 0, a combinação parcial, a fita da central, 731, bloqueio e reinício. |
+| `/lab/inventory/` | InventoryPanel, Evidence e Study. Chave de latão, rolo de filme e planta dobrada. Coleta, seleção, ampliação, giro com dedo ou setas e retorno. |
+| `/lab/dialogue/` | DialoguePanel. Vale de fones, fala anterior, próxima, escolhas opcionais, conclusão da conversa e reinício. |
+| `/lab/sequence/` | SequenceInput. O punho traz o mesmo sigilo da impressão na cera. Arraste-o até o papel, toque no cabo ou use o teclado. Soltar fora do papel devolve o sinete ao estojo. Erro, nova tentativa e solução ◼ → ◇ → △ → ✦. |
+| `/lab/switches/` | CordBoard. A central telefônica tem 12 tomadas, cinco cabos e duas vagas. Só o cabo que está por cima pode se mover. O plugue para no primeiro fio que obstrui o caminho. Desfazer os sete cruzamentos solta a fita que conduz ao decodificador. |
+| `/lab/reveal/` | RevealClue. Abrir, ocultar e mostrar de novo a mensagem do arquivo ECHO 07. HintLadder libera uma pista por vez e permite recolher a resposta. |
+| `/lab/feedback/` | FeedbackPanel. Carimbo de madeira, espera, falha e êxito. O boletim mostra quantos testes foram concluídos e qual peça conferir a seguir. O reinício geral fica no índice. |
+| `/lab/locks/` | LocksRoute, LockPanel e LockObject3D. Índice fora dos alvos, 13 âncoras, validação, erro, limpar, solução, confirmação e progresso conjunto. |
+| `/echo-station/` | Transmissão, rádio, decodificador e SignalArchive. Etapa atual e etapas bloqueadas, registro de pistas, retorno, retomada dos dados salvos, arquivo recuperado, reinício com confirmação, cancelamento e saída. |
 
-## Inventário de rotas e estados
+## Como as bancadas reúnem os testes
 
-O build entrega as mesmas rotas na raiz e sob o prefixo de publicação `/are/`. O catálogo atual tem uma aventura. O arquivo de cadeados é uma única página com catorze âncoras.
-
-| Rota | Componentes, variações e estados a conferir |
+| Página | Peças na cena |
 | --- | --- |
-| `/` | Catálogo por manifesto, ausência de aventuras, capa, emblema, carta, abertura e acesso ao Lab. |
-| `/lab/` | LabHarness, Overview e MechanismIndex. Índice de uma ou duas colunas, página corrente, mecanismo pendente, ativo, com erro ou resolvido, progresso, evidências, histórico, reinício, tema verde ou âmbar e redução de movimento. |
-| `/lab/keypad/` | Keypad3D com doze teclas de marfim e fita impressa. Registro vazio, dígitos repetidos, limpar, confirmar, erro temporário, solução e bloqueio. |
-| `/lab/dial/` | SafeDial, Dial3D e DialFace. Aro numerado fixo, puxador com ponta vermelha e abertura pela dobradiça. Arrasto nos dois sentidos, passagem pelo zero, toque nos números, roda, foco, setas, cancelamento, solução e reinício. |
-| `/lab/tuner/` | Tuner3D, escala deslizante, agulha, lâmpada e dois botões giratórios de ajuste fino. Busca, banda correta e bloqueio. |
-| `/lab/levers/` | LeverConsole3D com quatro hastes acionáveis. Posição e estado de cada eixo, combinação parcial, circuito completo e reinício. |
-| `/lab/cipher/` | CipherRotor3D com três tambores de marfim. Arrasto vertical e toque nos algarismos vizinhos, combinação parcial, solução, bloqueio e retorno pelo índice. |
-| `/lab/inventory/` | InventoryPanel, Evidence e Engraving. Bandeja vazia ou populada, chave, filme, planta, coleta, seleção, descrição, ampliação e retorno. |
-| `/lab/dialogue/` | DialoguePanel. Interlocutor, contador, mensagem anterior, próxima, escolhas opcionais, conclusão e reinício. |
-| `/lab/sequence/` | SequenceInput. Símbolos disponíveis e selecionados, ordem, repetição, erro, nova tentativa e solução. |
-| `/lab/switches/` | SwitchGroup. Quatro comutadores giratórios, inclinação, luz e estado anunciado, combinação parcial e correta. |
-| `/lab/reveal/` | RevealClue. Teaser, revelar, recolher e registrar a descoberta. HintLadder em todas as fichas com avanço de dicas, esgotamento e solução que pode ser ocultada. |
-| `/lab/feedback/` | FeedbackPanel. Espera, falha, êxito e reinício da sessão. Carimbo, texto e anúncio para tecnologia assistiva. |
-| `/lab/locks/` | LocksRoute, LockPanel e LockObject3D. Índice numerado, instrução, objeto, ajuda, solução, progresso por seção, validação, erro, limpeza e conclusão conjunta. |
-| `/echo-station/` | Transmissão, rádio, decodificador e SignalArchive. Etapa atual ou bloqueada, registro da Operadora Vale, consulta às pistas, retorno entre etapas liberadas, entradas restauradas, arquivo recuperado, cancelar ou confirmar reinício, jogar de novo e saída para galeria ou Lab. |
+| 01 · Mesa da operadora | Vale, rádio, cofre, decodificador, máquina de escrever e calculadora. |
+| 02 · Oficina elétrica | Distribuidor, central telefônica, vitral, piano de salão e carimbos. |
+| 03 · Sala de mapas | Rosa dos ventos, alfinetes, sextante, mapa cartográfico, chave da bandeja de evidências e carta lacrada. |
+| 04 · Arquivo da estação | Pensão, ronda, tintas, cartão de ponto, telégrafo, calculadora do arquivo e carimbo de diagnóstico. |
 
-## Arquivo de cadeados
+As duas calculadoras exercitam contratos diferentes do motor. A da mesa usa a máquina de estados do teclado. A do arquivo testa a definição de cadeado numérico com o código 1234.
 
-Cada sufixo abaixo completa `/lab/locks/#lock-`. As peças sem equivalente no livro usam os materiais e os sinais de interação do próprio ARE. O retorno ao índice fica após cada peça, fora da área de toque do objeto.
+## As 13 variações do arquivo
 
-| Sufixos | Variação e resposta |
+Cada identificador completa `/lab/locks/#lock-`. A mesma definição é montada na sala.
+
+| Variação | Interação e retorno |
 | --- | --- |
-| `numeric`, `password`, `login` | Calculadora com fita, máquina de escrever e telegrama de dois campos. A tecla sob o dedo é ampliada antes de imprimir a letra. Os campos aceitam teclado, foco e envio. A senha de login fica oculta. |
-| `pattern`, `direction`, `compass` | Trajeto com fio entre nove alfinetes, baú com ranhura em cruz e rosa de oito rumos. A sequência fica legível. Um arrasto cancelado não vira toque. Bússola com ativação, espera de sinal, permissão recusada ou sensor ausente e toque direto nos rumos da rosa dos ventos. |
-| `colors` | Dez pigmentos nomeados. As amostras aparecem na ordem de escolha, inclusive com repetições. |
-| `musical` | Piano de salão com sete teclas naturais e cinco sustenidos. Toque, deslize ou use Tab e Espaço. A partitura registra as notas, permite apagar a tentativa em curso e dispensa a audição. A quarta nota confere o exemplo do Lab. O mesmo teclado funciona sem WebGL. O pulso de 15 ms depende do aparelho e do navegador. |
-| `switches`, `ordered-switches`, `grid-4x4`, `grid-5x5` | As janelas da pensão acendem e a ronda adiciona números de ordem. O vitral gira e o cartão de ponto recebe furos. Posição, marcação e estado pressionado distinguem as escolhas. |
-| `virtual-geolocation`, `real-geolocation` | Carta com mira, coordenadas e sextante. A leitura do GPS depende de ação explícita. A recusa permite nova tentativa. A posição simulada só aparece se a definição habilitar esse recurso. O teclado pode ativar o centro da mira. |
+| `numeric`, `password`, `login` | Teclas e fita, máquina com retorno do carro ↵ e tecla de apagar, telegrama com dois campos e chave de envio. As entradas aceitam teclado físico e toque. |
+| `pattern`, `compass` | Nove alfinetes de latão, fio e marcas vermelhas só após a seleção. O endereço anterior `#lock-direction` abre a rosa com quatro setas. Um arrasto cancelado sobre uma seta preserva a sequência. A rosa aceita oito rumos com sensor, permissão negada ou seleção manual. |
+| `colors` | Dez pigmentos nomeados, amostras em ordem e repetição. |
+| `musical` | Piano de sete teclas naturais e cinco sustenidos. A tecla desce ao tocar ou deslizar. Cada nota produz som e pede um pulso em aparelho compatível. A partitura permite ler e apagar a sequência. A quarta nota confere o exemplo. |
+| `switches`, `ordered-switches`, `grid-4x4`, `grid-5x5` | Janelas de guilhotina, relógio que avança a cada quarto da ronda, vitral giratório e cartão perfurado. Posição, marcação e estado pressionado distinguem as escolhas. |
+| `virtual-geolocation`, `real-geolocation` | Carta com mira e sextante com escala. A leitura do GPS precisa de ação explícita. Recusa, nova tentativa e simulação na definição de teste. No mapa, as setas movem a mira. |
 
-## Regras de montagem
+## Montagem e compatibilidade
 
-- `Book` compartilha mesa, folha, selo, botões, rubricas, ícones e foco. StyleX compõe base, estado e especialização local. A textura de grão está embutida na variável global para não depender da URL de cada folha de estilo. O plugin de build compartilha as fontes entre catálogo, Lab e aventura.
-- `toObjectThemeStyle` traduz a superfície, o texto, a tinta e o papel. `toLabThemeStyle` mantém a interface do Lab. `toThreeTheme` entrega as cores dos materiais. O tema local da Echo Station mantém a base azul-petróleo. Cores que constituem a resposta de um enigma são estáveis entre temas.
-- `Apparatus` e `Surface` colocam as peças e seus alvos no mesmo sistema de coordenadas. Os controles nativos permanecem montados quando o relevo sai da tela. A calculadora recebe o toque nas próprias teclas. A ranhura do baú e a ativação da bússola usam a interseção do ponteiro com a malha. Com teclado, os mesmos alvos são botões. Se WebGL estiver ausente, a ilustração e os controles permanecem operáveis. O piano e o cofre têm superfícies próprias.
-- Os arquivos de `engine/public/folio/objects` são ilustrações originais preparadas para esta revisão. Cada peça carrega sua base sob demanda usando a URL do estilo compartilhado. O catálogo, o Lab e a aventura funcionam na raiz e em subdiretórios. A aventura Echo Station adota `sharedPlayer` no manifesto. O build usa o mesmo código de React, Three.js e do motor para as duas entradas. O relatório de tamanho percorre inclusive dependências dinâmicas de cada entrada e contabiliza uma única cópia no total publicado. As imagens públicas compartilhadas entram no total.
-- `useFeedback` cria o áudio durante a interação. O ruído de sintonia, o clique dos dentes, o papel e o carimbo usam amostras sintetizadas localmente. A abertura combina dois impactos e uma solicitação de vibração. O clique e o ferrolho partem do mesmo instante de referência do Web Audio, separados por 75 ms. O piano mantém seu próprio instrumento. Iniciar, rolar e recarregar a página não disparam efeitos.
-- O estado permanece com cada mecanismo e com `AdventureSession`. A seleção usa texto, contorno e estado acessível. Botões respondem à pressão, a fala muda por ação explícita e os painéis de cena entram com deslocamento curto. A preferência de movimento reduzido dispensa as transições. O formato de persistência da aventura foi preservado.
+- `Book`, `labStyles` e `room` compõem a interface em StyleX. `toObjectThemeStyle` e `toThreeTheme` fornecem as cores semânticas da interface e das peças. O plugin de build inclui as duas fontes locais com suas licenças. O papel usa gradientes, sem requisição de textura.
+- `Workshop` modela volumes, perfis torneados e arestas chanfradas. `Piece` posiciona as articulações. `Assembly` anima as partes móveis e `Stage` reúne as mesmas geometrias em miniatura. A luz, o veio da madeira e o brilho do latão acompanham as superfícies.
+- O motor reutiliza as malhas na projeção por software com teste de profundidade em canvas 2D. A cena e os objetos permanecem operáveis sem WebGL. Ícones, emblema editorial, inscrições e partitura são elementos de interface. As capturas históricas ficam apenas na comparação da revisão.
+- Os alvos de teclado e toque coincidem com as peças. A cena do objeto é liberada ao fechar o exame. O estado React de cada teste visitado continua montado. Os comandos globais e os sensores só recebem entrada no exame ativo. O movimento reduzido mantém o resultado, o texto e a operação.
+- A sala usa a sessão de demonstração do Lab. Echo Station continua com o armazenamento da própria aventura. O conteúdo e os dados de uma partida ficam separados dos testes.
 
-## Rodadas de revisão com impeccable
+## Revisão de interação
 
-1. **Composição.** Na linha de base, os painéis de diagnóstico competiam com a peça. A comparação com a capa, o bilhete e o palco levou à folha de instruções, à hierarquia de leitura e à separação dos dados técnicos.
-2. **Legibilidade e toque.** A primeira montagem mostrou grão excessivo, bordas nativas, uma célula vazia no inventário, números fora do centro e um índice que recebia o toque da seta. O grão foi atenuado, a bandeja virou lista em telas estreitas, as legendas passaram a acompanhar a câmera e o índice voltou ao fluxo da página.
-3. **Interação e retorno.** A ampliação das evidências foi aplicada à seleção existente. O contraste das placas, a folga do seletor de rádio e a leitura dos controles foram revistos no celular. A regressão em tela baixa mantém todos os objetos no documento e verifica qual elemento recebe cada toque.
-4. **Um objeto por ação.** A primeira composição repetia o teclado abaixo do cofre e também expunha painéis de comandos sob os outros instrumentos. A pedido do usuário, a superfície de jogo passou a ser a própria peça. O teclado cresceu, as alavancas e os rotores recebem foco sobre o objeto e o rádio aceita arrasto na escala. Na Echo Station, abrir o decodificador e restaurar o arquivo são ações de passagem de etapa. Permanecem disponíveis após a solução.
-5. **Cofre de latão.** A posição do disco antigo não podia ser lida na escala. A porta de época enquadra um aro fixo de 0 a 9. A ponta do puxador se alinha à marca selecionada e o relevo deixa a área de pega visível. O gesto vertical começa no puxador, deixando as bordas para rolar a página. Os números gravados são os próprios alvos de toque e teclado. A pista usa o primeiro dígito da banda 73 do rolo de filme. Ao acertar, o jogador vê o interior do cofre, sem mudança no inventário da aventura.
+A crítica com Impeccable foi feita diretamente sobre as capturas e os componentes. No primeiro giro do livro, a segunda bancada atravessava os objetos da primeira e a base saía do quadro. O novo movimento mantém os pés sobre a página. A câmera se afasta nos ângulos diagonais. A conferência no Chromium usou o mesmo arrasto com indicador de toque, em intervalos de 15°, com movimento normal e reduzido.
 
-6. **Peças de época.** A crítica à bancada genérica levou a uma operação identificável para cada família. A mola devolve o fecho ao centro, a tampa do baú revela uma carta, a fita da calculadora registra a tentativa, o rádio mostra o movimento da agulha e os sinetes deixam impressões. No inventário, a miniatura identifica a evidência e a gravura ampliada preserva as inscrições.
-7. **Revisão em tela pequena.** As etiquetas passaram a participar do toque nos alfinetes. A máquina amplia a letra antes de registrar a escolha e aceita a digitação na folha. A bússola confirma o quarto rumo automaticamente. O teclado e o toque podem ser alternados durante a mesma tentativa.
+A revisão também encontrou duas fachadas difíceis de distinguir e janelas que antecipavam as respostas. A pensão tem fachada de tijolos. A ronda tem torre com relógio, alvenaria escura e um ponteiro ligado à contagem. Ambas começam com as janelas apagadas. O carimbo do boletim permite verificar o progresso sem apagar os demais testes.
 
-As comparações principais usam 390, 768 e 1366 px. Os extremos móveis incluem 320 e 412 px. O cenário de 728 × 696 cobre a página curta com os catorze mecanismos. Os testes com sensores simulam permissão e orientação. O comportamento físico do magnetômetro e a precisão do GPS dependem do dispositivo.
+Na vista de cima, as teclas da calculadora perdiam os algarismos ao fechar o exame. As miniaturas agora gravam os mesmos números da peça aberta. A abertura monta primeiro a bancada visível. O giro prepara a próxima enquanto ela ainda está dobrada e conserva as anteriores para a volta.
 
-## Como conferir a versão em revisão
+## Como conferir as cinco revisões
 
-As comparações do catálogo, Lab e aventura partem do código original. Na comparação dos instrumentos, o “Antes” mostra as peças da etapa intermediária, antes de ganharem a forma de objetos de época. As miniaturas do índice mostram as peças montadas para deixar claro que partes podem ser acionadas. A comparação interativa monta os componentes React do ARE diretamente, na versão sem WebGL, com imagens compactadas. A barra superior permite escolher uma família ou passar de uma peça à seguinte. A verificação do relevo, dos sensores e da navegação acontece no build de produção.
+| Peça | O que observar | Regressão automatizada |
+| --- | --- | --- |
+| Decodificador | Arraste um cilindro devagar. Pare entre 9 e 0 e inverta o movimento. Os dois algarismos pertencem à superfície curva e acompanham a rotação. É possível segurar um cilindro antes de terminar o encaixe. | [Rotores](../tests/e2e/interaction/rotors.spec.ts) |
+| Rádio | Deslizar sobre a grade ou a escala mantém a agulha no lugar. Passe pela estação sem soltar a manopla, saia da faixa e volte. A espera começa quando o botão para dentro da faixa. | [Receptor](../tests/e2e/interaction/receiver.spec.ts) |
+| Calculadora | O 9 tem a mesma cor das outras oito teclas. O C vermelho limpa a fita. Puxe a alavanca e recue antes de soltar. Complete o curso para registrar a operação uma única vez. | [Calculadora](../tests/e2e/interaction/adding-machine.spec.ts) |
+| Sinetes | Compare o brasão no cabo com o relevo na cera. Arraste para o próximo círculo do papel. Escape cancela a pega. Errar a ordem permite tentar novamente. | [Sinetes](../tests/e2e/interaction/seals.spec.ts) |
+| Central telefônica | Tente puxar o fio de baixo. Depois mova o plugue 10 para 6 e tente levar o 3 até o 10. O fio vermelho barra o caminho. Desfaça os cruzamentos e abra o decodificador pela fita. | [Fios](../tests/e2e/interaction/cords.spec.ts) |
 
-| Verificação | Evidência na rodada de revisão |
-| --- | --- |
-| Teclado e cofre numérico | Os dois abriram por toque nas próprias teclas. A fita mostrou cada número uma vez. A troca entre toque e teclado manteve o código parcial. |
-| Máquina, mapa e pensão | O teste de toque escreve “atlas” usando as teclas, verifica os cinco sons e as solicitações de vibração, percorre os alfinetes e acende e apaga as janelas. No arrasto entre o 9 e o 7, somente a cabeça do alfinete pode prender o fio. |
-| Disco do cofre | A 320, 390, 412, 728 e 1280 px, os dez números recebem o toque no próprio centro com e sem WebGL. O puxador gira de 2 a 5 sem rolar a página. O teste de áudio verifica os dados do clique e do ferrolho, e registra as chamadas de vibração. Sentir os pulsos requer um dispositivo e navegador compatíveis. |
-| Leitura, ação e retorno | Inspeção das três evidências com Enter e Escape, retorno de foco, diálogo e sequência. Tab, barra de espaço e setas acionaram os comandos projetados. O disco continuou funcional com movimento reduzido. |
-| Toque e enquadramento | As cinco peças do Lab foram verificadas a 320, 390, 412, 768 e 1366 px. Em cada tamanho foi verificado o elemento sob o centro dos botões, além do tamanho e da largura do documento. |
-| Regressão do ARE #26 | Toque em ↑, arrasto de 12 px a partir de → com retorno ao centro e toque em →. A sequência final contém duas setas. A repetição com o índice completo usa 728 × 696 px. Após recusar a bússola, os toques em N, NE, E e SE abriram o cadeado. |
-| Sem WebGL | A 320 px, os catorze cadeados abriram sem canvas, com a solução de teste para localização. O roteiro da aventura chegou ao arquivo e recuperou o estado após recarregar. |
-| Echo Station com WebGL | A aventura foi completada no comparativo. A escala do rádio responde diretamente ao ajuste de frequência e os números acima e abaixo da linha central operam os três rotores. |
+## Conferência
 
-A verificação de layout da última rodada cobriu 28 vistas em 320, 390, 412, 728 e 1280 px, incluindo os 14 cadeados, com WebGL desligado. Os testes de interação exercitam também a montagem e desmontagem de cenas WebGL. As larguras móveis e o toque foram exercitados no Chromium com emulação. A abertura por geolocalização real e a leitura de norte magnético em aparelho físico continuam fora desta verificação.
+O roteiro de regressão inclui o toque em ↑, arrasto de 12 px sobre → com retorno ao ponto de partida e toque em →. O resultado esperado é ↑ →. A repetição com a página completa usa 728 × 696 px. Depois da recusa de permissão da bússola, N, NE, E e SE devem abrir o cadeado.
+
+A suíte também cobre a combinação incorreta do cofre, o limite temporal do rádio, os 13 cadeados sem WebGL, o retorno por teclado, a continuidade na sala e a retomada da aventura. O Chromium emula toque e tamanhos de tela. Os testes de áudio e vibração inspecionam a geração de som e os pedidos ao navegador. A sensação física, a precisão do GPS e a orientação de um aparelho real exigem teste no dispositivo. Alguns navegadores limitam sensores em HTTP. O Lab oferece rumos manuais e simulação de posição para esses casos.
+
+## Hospedagem de revisão
+
+O modo local de `scripts/serve-dist.mjs` é ativado por `ARE_ROOM_PREVIEW=1`. Ele escuta em loopback, direciona a raiz a `/lab/sala/` e omite os mapas de código. `ARE_DIST_PATH` aponta para a cópia do build em revisão e `PORT` escolhe a porta interna. O endereço `are.local` é atendido pelo proxy privado da rede. A configuração padrão de build e a página de entrada das publicações permanecem inalteradas.

@@ -25,7 +25,7 @@ test('idle hardware stops drawing and redraws when the player changes a control'
   await expect.poll(drawCount).toBeGreaterThan(0);
   await expectIdle();
   const beforeChange = await drawCount();
-  await page.getByRole('button', { name: 'Aumentar frequência' }).click();
+  await page.getByRole('slider', { name: 'Frequência do rádio' }).press('ArrowRight');
   await expect(page.getByRole('slider', { name: 'Frequência do rádio' })).toHaveValue('42');
   await expect.poll(drawCount).toBeGreaterThan(beforeChange);
   await expectIdle();
@@ -68,7 +68,7 @@ test('Echo Station preserves input, gates scenes, keeps clues and offers a safe 
   }
   await page.getByRole('button', { name: 'Restaurar arquivo' }).click();
   await expect(page.getByRole('heading', { name: 'Você não chegou tarde.' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Voltar à galeria', exact: true })).toHaveAttribute('href', '../');
+  await expect(page.getByRole('link', { name: 'Voltar à galeria', exact: true })).toHaveAttribute('href', '../index.html');
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Você não chegou tarde.' })).toBeVisible();
   await page.getByRole('button', { name: 'Jogar novamente' }).click();
@@ -92,10 +92,10 @@ test('mobile Echo Station embeds the controls in the radio and keeps help option
   await expect(radio.getByRole('slider', { name: 'Frequência do rádio' })).toBeAttached();
   await expect(page.getByRole('slider')).toHaveCount(1);
   await expect(page.getByRole('region', { name: 'Controles alternativos acessíveis' })).toHaveCount(0);
-  await expect(radio.getByRole('button', { name: 'Aumentar frequência' })).toBeVisible();
+  await expect(radio.getByRole('button', { name: /frequência/ })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   expect(await canvas.evaluate((element) => getComputedStyle(element).touchAction)).toBe('pan-y');
-  const increaseBox = await page.getByRole('button', { name: 'Aumentar frequência' }).boundingBox();
+  const increaseBox = await radio.getByRole('slider', { name: 'Frequência do rádio' }).boundingBox();
   expect(increaseBox!.width).toBeGreaterThanOrEqual(44);
   expect(increaseBox!.height).toBeGreaterThanOrEqual(44);
   await expect(page.getByText('Ajuste a frequência para 73 e selecione Abrir decodificador.')).toHaveCount(0);
@@ -130,8 +130,9 @@ test('Echo Station remains playable when WebGL is unavailable', async ({ page })
   await page.goto('/echo-station/');
   await page.getByRole('button', { name: 'Continuar', exact: true }).click();
   await page.getByRole('button', { name: 'Concluir', exact: true }).click();
-  await expect(page.locator('canvas')).toHaveCount(0);
-  await expect(page.getByLabel('Rádio de ondas curtas da Echo Station').locator('img')).toBeVisible();
+  const radio = page.getByLabel('Rádio de ondas curtas da Echo Station');
+  await expect(radio.locator('canvas[data-renderer="software"]')).toBeVisible();
+  await expect(radio.locator('img')).toHaveCount(0);
   await page.getByRole('slider', { name: 'Frequência do rádio' }).fill('73');
   await page.getByRole('button', { name: 'Abrir decodificador' }).click();
   for (const [rotor, steps] of [[1, 7], [2, 3], [3, 1]] as const) {

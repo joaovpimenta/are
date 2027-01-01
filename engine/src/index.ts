@@ -53,6 +53,8 @@ export type { InventoryItem } from './components/inventory/InventoryPanel';
 export { DialoguePanel } from './components/dialogue/DialoguePanel';
 export type { DialogueChoice, DialogueLine } from './components/dialogue/DialoguePanel';
 export { SequenceInput } from './components/sequence/SequenceInput';
+export { CordBoard } from './components/switches/CordBoard';
+export { crossings, initialCords, movePlug } from './mechanisms/cords';
 export { SwitchGroup } from './components/switches/SwitchGroup';
 export { RevealClue } from './components/reveal/RevealClue';
 export { HintLadder } from './components/reveal/HintLadder';

@@ -33,9 +33,11 @@ test('Direct taps on the typewriter, the map and the lit rooms use one physical 
   await press('password', 'Validar');
   await expect(writer.getByRole('status')).toContainText('Cadeado aberto');
   await expect(writer.getByRole('button', { name: 'Tecla a', exact: true })).toBeDisabled();
-  for (const n of ['1', '5', '9', '7']) await press('pattern', n);
   const route = page.locator('#lock-pattern');
-  await expect(route.locator('polyline')).toHaveAttribute('points', /^(\S+ ){3}\S+$/);
+  await expect(route.getByRole('button', { name:'1', exact:true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(route.locator('[data-thread-segments]')).toHaveAttribute('data-thread-segments','0');
+  for (const n of ['1','5','9','7']) await press('pattern', n);
+  await expect(route.locator('[data-thread-segments]')).toHaveAttribute('data-thread-segments','3');
   await expect(route.getByLabel('Entrada atual').locator('span')).toHaveText(['1', '5', '9', '7']);
   await press('pattern', 'Validar');
   await expect(route.getByRole('status')).toContainText('Cadeado aberto');

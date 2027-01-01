@@ -13,7 +13,7 @@ export const LOCK_PRESETS: readonly LockPreset[] = [
   {
     label: 'Numérico', artifact: 'Calculadora mecânica',
     description: 'Código clássico de quatro dígitos, operável pelo teclado na tela ou pelo teclado físico.',
-    instruction: 'Tecle quatro números e pressione OK para conferir a fita.', solutionLabel: '1234',
+    instruction: 'Digite quatro números e acione a alavanca à direita para conferir a fita.', solutionLabel: '1234',
     definition: { id: 'numeric', kind: 'numeric', solution: '1234' },
   },
   {
@@ -21,12 +21,6 @@ export const LOCK_PRESETS: readonly LockPreset[] = [
     description: 'O fio registra o caminho entre as paradas marcadas no mapa.',
     instruction: 'Arraste o fio entre os alfinetes ou toque em cada parada da rota.', solutionLabel: '1 → 5 → 9 → 7',
     definition: { id: 'pattern', kind: 'pattern', solution: ['1', '5', '9', '7'], columns: 3 },
-  },
-  {
-    label: 'Direção', artifact: 'Baú do capitão',
-    description: 'Sequência espacial de cima, direita, baixo e esquerda para mapas e instruções de movimento.',
-    instruction: 'Puxe o fecho pelas ranhuras ou toque nas setas. Depois abra o baú.', solutionLabel: 'Cima · direita · baixo · esquerda',
-    definition: { id: 'direction', kind: 'direction', solution: ['↑', '→', '↓', '←'], columns: 4 },
   },
   {
     label: 'Bússola', artifact: 'Rosa dos ventos',

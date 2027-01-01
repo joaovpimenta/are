@@ -4,7 +4,8 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { URL } from 'node:url';
 
-const root = resolve(process.cwd(), 'dist');
+const previewRoom = process.env.ARE_ROOM_PREVIEW === '1';
+const root = resolve(process.cwd(),process.env.ARE_DIST_PATH || 'dist');
 const port = Number(process.env.PORT ?? 4173);
 const pagesBase = normalizeBase(process.env.ARE_PAGES_BASE_PATH ?? '/are/');
 const mime = new Map([
@@ -54,8 +55,14 @@ async function existingFile(pathname) {
 }
 
 const server = createServer(async (request, response) => {
-  const file = await existingFile(new URL(request.url ?? '/', 'http://localhost').pathname);
-  if (!file) {
+  const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
+  if (previewRoom && pathname === '/') {
+    response.writeHead(302, { location: '/lab/sala/', 'cache-control': 'no-store' });
+    response.end();
+    return;
+  }
+  const file = await existingFile(pathname).catch(() => null);
+  if (!file || (previewRoom && file.path.endsWith('.map'))) {
     response.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' });
     response.end('Not found');
     return;

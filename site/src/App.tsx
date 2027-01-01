@@ -1,4 +1,3 @@
-import { Picture } from '../../engine/src/components/hardware/Art';
 import * as stylex from '@stylexjs/stylex';
 import { book, Icon } from '../../engine/src/components/folio/Book';
 import { StationSeal } from '../../engine/src/components/folio/StationSeal';
@@ -43,12 +42,12 @@ export function App() {
         {__ARE_ADVENTURES__.length === 0 && <p>Nenhuma aventura disponível.</p>}
         {__ARE_ADVENTURES__.map((adventure) => (
           <a {...stylex.props(styles.adventure)} key={adventure.id} href={`./${adventure.id}/`}>
-            {adventure.id === 'echo-station' && <Picture name="tuner-sample" size="stamp" />}
             <strong {...stylex.props(book.script, styles.heading)}>{adventure.title}</strong>
             <span {...stylex.props(styles.copy)}>{adventure.description}</span>
             <span {...stylex.props(book.plate, styles.play)}>Abrir aventura <Icon name="next" /></span>
           </a>
         ))}
+        <a {...stylex.props(book.plate, styles.play)} href="./lab/sala/"><Icon name="inventory" />Entrar na sala 3D</a>
         <a {...stylex.props(book.bare, styles.lab)} href="./lab/"><Icon name="book" />Abrir Lab de mecanismos</a>
       </section>
     </div>

@@ -1,11 +1,12 @@
-import { Picture } from '../hardware/Art';
+import { art } from '../hardware/Art';
+import { Apparatus, Surface } from '../hardware/Apparatus';
+import { exchange, position } from '../hardware/models/switchboard';
+import { capturePointer } from '../../input/pointerCapture';
 import { useFeedback } from '../hardware/feedback';
-import { book } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createSwitchValues, matchesSwitchSolution, toggleSwitch } from '../../mechanisms/switches';
 import type { AreTheme } from '../../theme';
-import { toObjectThemeStyle } from '../../theme';
 
 type SwitchGroupProps = {
   labels?: readonly string[];
@@ -17,23 +18,18 @@ type SwitchGroupProps = {
 };
 
 const styles = stylex.create({
-  box: { width: 'min(100%, 418px)', position: 'relative', marginInline: 'auto', containerType: 'inline-size' },
-  list: { position: 'absolute', inset: '13% 10%', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '4%' },
-  switch: { display: 'grid', justifyItems: 'center', alignContent: 'center', backgroundColor: '#1c1713', gap: '1.8cqw',
-    boxShadow: 'inset 0 0 0 1px #c38a3e, inset 0 0 0 4px #352b1e,0 2px 6px #100602cc', fontSize: '4.5cqw', lineHeight: 1.1, color: '#ffe2a6' },
-  lever: { display: 'grid', placeItems: 'center', width: '21cqw', aspectRatio: '1', borderRadius: '50%', color: '#ffada0',
-    backgroundImage: 'radial-gradient(#24150f,#35150f 45%,#170e08 54%,#c89039 57%,#ffda88 65%,#603414 70%)' },
-  knob: { width: '5cqw', height: '13cqw', borderRadius: '40%', backgroundImage: 'linear-gradient(90deg,#794920,#ffdb86 50%,#a25720)',
-    transform: 'rotate(-46deg)', boxShadow: '0 2px 3px #000b', transition: { default: 'transform var(--print-speed, 150ms) ease-out', '@media (prefers-reduced-motion: reduce)': 'none' } },
-  knobOn: { transform: 'rotate(46deg)' },
-  light: { backgroundImage: 'radial-gradient(#63d59a,#17573e 45%,#170e08 54%,#c89039 57%,#ffda88 65%,#603414 70%)', boxShadow: '0 0 9px #ffffbf' },
+  box: { width: '100%', minWidth: 0 },
+  cord: { width: '19.8%', height: '62%', touchAction: 'none', cursor: 'grab', ':active': { cursor: 'grabbing' } },
+  title: { position: 'absolute', top: '3.4%', fontSize: '4.45cqw', color: 'var(--print-ink)' },
 });
 
 export function SwitchGroup({ labels, solution, theme, resetKey = 0, onChange, onSolved }: SwitchGroupProps) {
   const sound = useFeedback();
   const [values, setValues] = useState(() => createSwitchValues(solution));
   const [solved, setSolved] = useState(false);
-  const variables = toObjectThemeStyle(theme);
+  const pointer = useRef<{ id: number; start: number; moved: boolean } | null>(null);
+  const [drag, setDrag] = useState<{ i: number; y: number } | null>(null);
+  const ends = values.map((v,i) => drag?.i === i ? drag.y : v ? 31 : 56);
   const solutionKey = solution.map(Number).join(',');
 
   useEffect(() => {
@@ -54,34 +50,41 @@ export function SwitchGroup({ labels, solution, theme, resetKey = 0, onChange, o
     }
   };
 
-  return (
-    <section {...stylex.props(book.paper, book.note)} style={variables} aria-label="Grupo de interruptores">
-      <div {...stylex.props(book.line, book.rubric)}>
-        <span>Interruptores</span>
-        <span role="status">{solved ? 'Combinação correta.' : 'Ajuste a combinação.'}</span>
-      </div>
-      <div {...stylex.props(styles.box)}>
-      <Picture name="rails" size="base" />
-      <div {...stylex.props(styles.list)}>
-        {solution.map((value, index) => (
-          <button
-            {...stylex.props(book.plate, styles.switch)}
-            key={index}
-            type="button"
-            aria-label={`${labels?.[index] ?? `Interruptor ${index + 1}`}: ${values[index] ? 'ligado' : 'desligado'}`}
-            aria-pressed={values[index]}
-            disabled={solved}
-            onClick={() => toggle(index)}
-          >
-            <span {...stylex.props(styles.lever, values[index] && styles.light)} aria-hidden="true">
-              <span {...stylex.props(styles.knob, values[index] ? styles.knobOn : undefined)} />
-            </span>
-            {labels?.[index] ?? `SW-${index + 1}`}
-
-          </button>
-        ))}
-      </div>
-      </div>
-    </section>
-  );
+  return <section {...stylex.props(styles.box)} aria-label="Grupo de interruptores">
+    <Apparatus label="Central telefônica 3D">{flat =>
+      <Surface pieces={exchange(ends)} flat={flat} theme={theme}>
+        {values.map((plugged,i) => {
+          const name = labels?.[i] ?? 'Linha ' + (i+1);
+          return <button type="button" key={i} disabled={solved}
+            {...stylex.props(art.control, art.center, art.mark(position(i,values.length),45.6), styles.cord)}
+            aria-label={name + ': ' + (plugged ? 'ligado' : 'desligado')} aria-pressed={plugged}
+            onPointerDown={e => {
+              if (!e.isPrimary || e.button !== 0) return;
+              capturePointer(e.currentTarget,e.pointerId);
+              pointer.current = { id: e.pointerId, start: e.clientY, moved: false };
+            }}
+            onPointerMove={e => {
+              const held = pointer.current;
+              if (held?.id !== e.pointerId || !e.buttons) return;
+              const delta = e.clientY - held.start;
+              if (!held.moved && Math.abs(delta) < 6) return;
+              held.moved = true;
+              const y = (plugged ? 31 : 56) + 62*delta/e.currentTarget.clientHeight;
+              setDrag({ i, y: Math.max(31, Math.min(56,y)) });
+            }}
+            onPointerUp={e => {
+              if (pointer.current?.id !== e.pointerId) return;
+              if (drag?.i === i && (drag.y < 43.5) !== plugged) toggle(i);
+              setDrag(null);
+            }}
+            onPointerCancel={() => { setDrag(null); pointer.current = null; }}
+            onLostPointerCapture={() => setDrag(null)}
+            onClick={e => { if (!e.detail || !pointer.current?.moved) toggle(i); pointer.current = null; }}>
+            <span {...stylex.props(styles.title)}>{name}</span>
+          </button>;
+        })}
+        <span {...stylex.props(art.hidden)} role="status">{solved ? 'Combinação correta.' : 'Ajuste a combinação.'}</span>
+      </Surface>}
+    </Apparatus>
+  </section>;
 }

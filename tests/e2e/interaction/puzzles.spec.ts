@@ -59,10 +59,19 @@ test('Dial: initial, invalid step, full solution, disabled and reset', async ({ 
   await tap(page, digit(3));
   await expect(output).toHaveText('03');
   await expect(mechanismStatus(page, 'active')).toBeVisible();
-  for (let n = 4; n <= 7; n++) await tap(page, digit(n));
-  await expect(output).toHaveText('07');
+  await tap(page, digit(4));
+  await tap(page, digit(5));
+  await expect(mechanismStatus(page, 'error')).toBeVisible();
+  await expect(ring.getByLabel('Combinação registrada')).toHaveText('345');
+  await tap(page, digit(7));
+  await expect(ring.getByLabel('Combinação registrada')).toHaveText('7··');
+  await expect(mechanismStatus(page, 'active')).toBeVisible();
+  await tap(page, digit(3));
+  await tap(page, digit(1));
+  await expect(output).toHaveText('01');
   await expect(mechanismStatus(page, 'solved')).toBeVisible();
-  await expect(ring.getByRole('button', { disabled: true })).toHaveCount(10);
+  await expect(ring.getByRole('button')).toHaveCount(0);
+  await expect(ring.getByRole('img', { name: /Cofre aberto/ })).toBeVisible();
 
   await resetSession(page);
   await expect(output).toHaveText('02');
@@ -72,24 +81,22 @@ test('Dial: initial, invalid step, full solution, disabled and reset', async ({ 
 test('Signal Tuner: pointer input changes value, keyboard completes solution, disabled and reset', async ({ page }) => {
   await page.goto('/lab/tuner/');
   const slider = page.getByRole('slider', { name: 'Frequência' });
-  const decrease = page.getByRole('button', { name: 'Diminuir frequência' });
-  const increase = page.getByRole('button', { name: 'Aumentar frequência' });
+  await expect(page.getByRole('button', { name: /frequência/ })).toHaveCount(0);
   await expect(slider).toHaveValue('41');
 
   const center = await boxPoint(slider, 'center');
-  await page.touchscreen.tap(center.x + 8, center.y);
+  await page.touchscreen.tap(center.x + 28, center.y);
   await expect.poll(async () => Number(await slider.inputValue())).not.toBe(41);
   await expect(mechanismStatus(page, 'active')).toBeVisible();
 
-  await increase.focus();
+  await slider.focus();
   const current = Number(await slider.inputValue());
   const direction = current <= 73 ? 'ArrowRight' : 'ArrowLeft';
   for (let step = 0; step < Math.abs(73 - current); step += 1) await page.keyboard.press(direction);
   await expect(slider).toHaveValue('73');
   await expect(mechanismStatus(page, 'solved')).toBeVisible();
   await expect(slider).toBeDisabled();
-  await expect(decrease).toBeDisabled();
-  await expect(increase).toBeDisabled();
+
 
   await resetSession(page);
   await expect(slider).toHaveValue('41');

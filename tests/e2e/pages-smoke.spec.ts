@@ -15,16 +15,32 @@ test('Pages base serves the exact production build without asset 404s', async ({
   await page.waitForLoadState('networkidle');
 });
 
-test('all direct lazy Lab routes survive direct refresh under the Pages base', async ({ page }) => {
-  for (const route of labRoutes) {
+test('Lab and adventure gallery links still reach the catalogue when the root opens the room', async ({ page }) => {
+  await page.route(url => url.pathname === '/', route =>
+    route.fulfill({ status: 302, headers: { location: '/lab/sala/' } }));
+  for (const path of ['/lab/', '/lab/keypad/', '/echo-station/']) {
+    await page.goto(path);
+    const galleries = page.getByRole('link', { name: 'Galeria de aventuras', exact: true });
+    await expect(galleries.first()).toBeVisible();
+    for (const link of await galleries.all()) {
+      await expect(link).toHaveJSProperty('pathname', '/index.html');
+    }
+    await galleries.first().click();
+    await expect(page.getByRole('heading', { name: 'ARE', exact: true })).toBeVisible();
+  }
+});
+
+for (const route of labRoutes) {
+  test(`Lab ${route} survives direct refresh under the Pages base`, async ({ page }) => {
     const response = await page.goto(pagePath(`lab/${route}/`));
     expect(response?.status(), route).toBe(200);
     await expect(page.locator('main')).toBeVisible();
     await page.reload();
     await expect(page.locator('main')).toBeVisible();
+    if (route === 'sala') await expect(page.getByRole('heading', { name: 'Mesa da operadora' })).toBeVisible();
     await page.waitForLoadState('networkidle');
-  }
-});
+  });
+}
 
 test('Adventure direct route and assets work under the Pages base', async ({ page }) => {
   const response = await page.goto(pagePath('echo-station/'));

@@ -29,7 +29,7 @@ test('keyboard fallbacks cover Tab, Enter, Space and arrows where applicable', a
   await expect(north).toHaveAttribute('aria-pressed', 'true');
 
   await page.goto('/lab/tuner/');
-  const increaseFrequency = page.getByRole('button', { name: 'Aumentar frequência' });
+  const increaseFrequency = page.getByRole('slider', { name: 'Frequência' });
   await increaseFrequency.scrollIntoViewIfNeeded();
   await increaseFrequency.focus();
   await page.keyboard.press('ArrowRight');

@@ -1,9 +1,10 @@
 import * as stylex from '@stylexjs/stylex';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { AreTheme } from '../../theme';
 import { capturePointer } from '../../input/pointerCapture';
 import { Surface } from '../hardware/Apparatus';
 import { art } from '../hardware/Art';
+import { power, position, throwAngle } from '../hardware/models/switchboard';
 import { useFeedback } from '../hardware/feedback';
 
 type LeverConsole3DProps = {
@@ -11,51 +12,47 @@ type LeverConsole3DProps = {
   theme: AreTheme; flat?: boolean; reducedMotion?: boolean; disabled?: boolean; onToggle: (index: number) => void;
 };
 const s = stylex.create({
-  lever: { width: '19.5%', height: '78%', touchAction: 'none', fontSize: '5.5cqw', cursor: 'grab', ':active': { cursor: 'grabbing' } },
-  rod: { position: 'absolute', top: '42%', height: '29%', width: '20%', borderRadius: 8, transformOrigin: '50% 0',
-    backgroundImage: 'linear-gradient(to right, #311b0a, #b88b50 18%, #ffefb7 42%, #71502b 75%, #251207)',
-    boxShadow: '2px 4px 4px #180c08aa' },
-  up: { transform: 'scaleY(-1)' },
-  axle: { position: 'absolute', top: '36%', width: '46%', aspectRatio: '1', borderRadius: '50%' },
-  grip: { position: 'absolute', top: '62%', borderRadius: '50%', width: '74%', aspectRatio: '1',
-    backgroundImage: 'radial-gradient(circle at 37% 20%, #ffdfbb, #bf472a 12%, #7a1b15 43%, #250b05 77%, #9a5b32)',
-    boxShadow: '0 6px 6px #120600a8, inset 0 -2px 2px #f6b35977' },
-  on: { transform: 'translateY(-292%)', backgroundImage: 'radial-gradient(circle at 37% 20%, #fffde6, #629c78 12%, #154b3b 43%, #07190c 77%, #b5943b)' },
-  label: { position: 'absolute', bottom: '1%', fontSize: '5.4cqw', lineHeight: 1.1, textShadow: '0 1px #fff3ba', color: 'var(--print-ink)' },
-  lamp: { width: '4.2cqw', aspectRatio: '1', borderRadius: '50%', backgroundColor: 'var(--object-success)', boxShadow: '0 1px 6px #ffee91' },
+  lever: { width: '19.5%', height: '69%', touchAction: 'none', fontSize: '5.5cqw', cursor: 'grab', ':active': { cursor: 'grabbing' } },
+  label: { position: 'absolute', bottom: '-5.7%', fontSize: '5.46cqw', lineHeight: 1.1, color: 'var(--print-ink)' },
 });
 export function LeverConsole3D({ values, labels = ['N', 'E', 'S', 'W'], solution, theme, reducedMotion, disabled, flat, onToggle }: LeverConsole3DProps) {
   const solved = solution && values.length === solution.length && values.every((v, i) => v === solution[i]);
   const sound = useFeedback();
   const start = useRef<{ id: number; y: number; dragged: boolean } | null>(null);
-  const x = (i: number) => 11.2 + 78.2 * (i + 0.5) / values.length;
+  const [drag, setDrag] = useState<{ index: number; angle: number } | null>(null);
+  const angles = values.map((v,i) => i === drag?.index ? drag.angle : v ? 0 : throwAngle);
   const toggle = (i: number) => {
     if (disabled || solved) return;
     sound('lever', solution?.every((v, n) => v === (i === n ? !values[n] : values[n])));
     onToggle(i);
   };
-  return <Surface name="rails" theme={theme} flat={flat}
-    parts={values.map((lit, i) => ({ x: x(i), y: 11, radius: 2.25, lit, shape: 'lens' }))}>
-    {values.map((value, i) => <button key={i} {...stylex.props(art.control, art.center, art.mark(x(i), 48), s.lever)}
+  return <Surface pieces={power(angles,drag?.index)} theme={theme} flat={flat} reducedMotion={reducedMotion}>
+    {values.map((value, i) => <button key={i} {...stylex.props(art.control, art.center, art.mark(position(i,values.length),48), s.lever)}
       type="button" aria-pressed={value} disabled={disabled || solved}
       aria-label={'Alavanca ' + labels[i] + ': ' + (value ? 'ligada' : 'desligada')}
       onPointerDown={e => {
-        if (!e.isPrimary) return;
+        if (!e.isPrimary || e.button !== 0) return;
         capturePointer(e.currentTarget, e.pointerId);
         start.current = { id: e.pointerId, y: e.clientY, dragged: false };
       }}
       onPointerMove={e => {
-        const drag = start.current;
-        if (!drag || drag.dragged || !e.buttons || drag.id !== e.pointerId || Math.abs(e.clientY - drag.y) < 15) return;
-        drag.dragged = true;
-        if ((e.clientY < drag.y) !== value) toggle(i);
+        const move = start.current;
+        if (!move || !e.buttons || move.id !== e.pointerId) return;
+        const distance = e.clientY - move.y;
+        if (!move.dragged && Math.abs(distance) < 8) return;
+        move.dragged = true;
+        const progress = (value ? 0 : 1) + distance / (.64 * e.currentTarget.clientHeight);
+        setDrag({ index: i, angle: Math.max(0,Math.min(1,progress))*throwAngle });
       }}
-      onPointerCancel={() => { start.current = null; }}
+      onPointerUp={e => {
+        const move = start.current;
+        if (move?.id !== e.pointerId) return;
+        setDrag(null);
+        if (move.dragged && (value ? e.clientY-move.y > 14 : move.y-e.clientY > 14)) toggle(i);
+      }}
+      onLostPointerCapture={() => setDrag(null)}
+      onPointerCancel={() => { start.current = null; setDrag(null); }}
       onClick={e => { if (!e.detail || !start.current?.dragged) toggle(i); start.current = null; }}>
-      {flat && value && <span {...stylex.props(s.lamp, art.center, art.mark(50, 3))} />}
-      <span {...stylex.props(s.rod, !reducedMotion && art.fly, value && s.up)} />
-      <span {...stylex.props(art.raised, s.axle)} />
-      <span {...stylex.props(s.grip, !reducedMotion && art.fly, value && s.on)} />
       <span {...stylex.props(s.label)}>{labels[i]}</span>
     </button>)}
   </Surface>;

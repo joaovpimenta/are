@@ -1,4 +1,5 @@
-import { Picture } from '../hardware/Art';
+import { Miniature } from '../hardware/Exhibit';
+import { evidence } from '../hardware/models/evidence';
 import { useFeedback } from '../hardware/feedback';
 import { book, Icon } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
@@ -64,7 +65,7 @@ export function DialoguePanel({ lines, choices = [], theme, resetKey = 0, onChoo
   return (
     <section {...stylex.props(book.paper, book.note)} style={variables} aria-label="Diálogo">
       <div {...stylex.props(styles.meta)}>
-        <Picture name="ticker" size="portrait" />
+        <Miniature theme={theme} pieces={evidence('operator')} size="portrait" />
         <span {...stylex.props(styles.speaker)}>{current.speaker}</span>
         <span {...stylex.props(book.rubric)}>{state.lineIndex + 1}/{lines.length}</span>
       </div>

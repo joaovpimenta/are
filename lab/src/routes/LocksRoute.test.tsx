@@ -13,27 +13,34 @@ vi.mock('@stylexjs/stylex', () => ({
   props: () => ({}),
 }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, '', '/');
+});
+
+function openArchive() {
+  const send = vi.fn();
+  const entry = LAB_ENTRIES.find((candidate) => candidate.id === 'locks')!;
+  const snapshot = { mechanismResults: { locks: 'pending' } } as unknown as AdventureSessionSnapshot;
+  const { container } = render(
+    <LocksRoute
+      entry={entry}
+      theme={defaultTheme}
+      reducedMotion={false}
+      resetVersion={0}
+      session={{ send } as unknown as AdventureSession}
+      snapshot={snapshot}
+    />,
+  );
+  return { container, send };
+}
 
 describe('LocksRoute', () => {
   it('renders every mechanism as an independent section', () => {
-    const send = vi.fn();
-    const entry = LAB_ENTRIES.find((candidate) => candidate.id === 'locks')!;
-    const snapshot = { mechanismResults: { locks: 'pending' } } as unknown as AdventureSessionSnapshot;
-
-    const { container } = render(
-      <LocksRoute
-        entry={entry}
-        theme={defaultTheme}
-        reducedMotion={false}
-        resetVersion={0}
-        session={{ send } as unknown as AdventureSession}
-        snapshot={snapshot}
-      />,
-    );
-
-    expect(container.querySelectorAll('section[id^="lock-"]')).toHaveLength(14);
-    expect(container.querySelectorAll('[data-three-lock]')).toHaveLength(14);
+    const { container, send } = openArchive();
+    expect(container.querySelectorAll('section[id^="lock-"]')).toHaveLength(LOCK_PRESETS.length);
+    expect(container.querySelectorAll('[data-three-lock]')).toHaveLength(LOCK_PRESETS.length);
+    expect(container.querySelector('#lock-direction, a[href="#lock-direction"]')).toBeNull();
     for (const preset of LOCK_PRESETS) {
       const section = container.querySelector<HTMLElement>(`#lock-${preset.definition.id}`)!;
       expect(section.querySelector(`[data-three-lock="${preset.definition.kind}"]`)).not.toBeNull();
@@ -48,5 +55,25 @@ describe('LocksRoute', () => {
 
     expect(within(numeric).getByText('Cadeado aberto. Solução confirmada.')).toBeVisible();
     expect(send).toHaveBeenCalledWith({ type: 'MECHANISM_ACTIVE', mechanismId: 'locks' });
+  });
+
+  it('opens the four-arrow rose from an old bookmark and credits the same compass slot', () => {
+    window.history.replaceState(null, '', '/lab/locks/#lock-direction');
+    const { container } = openArchive();
+    const rose = within(container.querySelector<HTMLElement>('#lock-direction')!);
+    expect(container.querySelectorAll('#cadeados a')).toHaveLength(LOCK_PRESETS.length);
+    expect(container.querySelectorAll('[data-three-lock]')).toHaveLength(LOCK_PRESETS.length);
+    expect(container.querySelector('#lock-compass, a[href="#lock-direction"]')).toBeNull();
+    for (const name of ['↑', '→', '↓', '←']) fireEvent.click(rose.getByRole('button', { name }));
+    fireEvent.click(rose.getByRole('button', { name: 'Validar' }));
+    expect(rose.getByRole('status')).toHaveTextContent('Cadeado aberto');
+    expect(container.querySelector('a[href="#lock-compass"] [aria-label="Resolvido"]')).toBeInTheDocument();
+
+    window.history.replaceState(null, '', '#lock-compass');
+    fireEvent(window, new HashChangeEvent('hashchange'));
+    const compass = container.querySelector<HTMLElement>('#lock-compass')!;
+    expect(within(compass).getByRole('button', { name: 'NE' })).toBeEnabled();
+    expect(compass).toHaveAttribute('data-status', 'solved');
+    expect(container.querySelector('#lock-direction')).toBeNull();
   });
 });

@@ -37,14 +37,19 @@ export function LabHarness({
   const totalCount = LAB_ENTRIES.length;
 
   const overview = currentRoute === 'overview';
+  // The local review host opens the room at /. The catalogue lives at index.html on both hosts.
+  const gallery = overview ? '../index.html' : '../../index.html';
   const theme = themeName === 'cyan' ? 'Verde' : 'Âmbar';
   const motion = reducedMotion ? 'reduzido' : 'normal';
 
+  if (currentRoute === 'sala') return <main {...stylex.props(book.desk, reducedMotion && book.still, labStyles.immersive)}>
+    {children}
+  </main>;
   return <main {...stylex.props(book.desk, reducedMotion && book.still)}>
     <div {...stylex.props(labStyles.shell, overview && labStyles.index)}>
       <header {...stylex.props(labStyles.topbar)}>
         <a {...stylex.props(book.bare, labStyles.brand)} aria-label={overview ? 'Galeria de aventuras' : 'Visão geral'}
-          href={overview ? '../' : labRouteHref('overview', window.location.pathname)}
+          href={overview ? gallery : labRouteHref('overview', window.location.pathname)}
           onClick={event => {
             if (overview || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -75,7 +80,7 @@ export function LabHarness({
             <progress {...stylex.props(labStyles.progress)} value={solvedCount} max={totalCount} aria-label="Progresso da sessão" />
             <span>{snapshot.inventory.length} evidências</span>
           </div>
-          <a {...stylex.props(book.bare)} href={overview ? '../' : '../../'}>Galeria de aventuras</a>
+          <a {...stylex.props(book.bare)} href={gallery}>Galeria de aventuras</a>
         </div>
         <details>
           <summary {...stylex.props(book.bare)}>Histórico da sessão ({snapshot.revision})</summary>

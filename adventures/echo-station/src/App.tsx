@@ -17,7 +17,7 @@ const CipherScene = lazy(() => import('./CipherScene'));
 
 const scenes = [
   { id: 'transmission', label: 'Transmissão', goal: 'Leia a mensagem da operadora. Ela contém as pistas para recuperar o arquivo.', requires: null },
-  { id: 'tuner', label: 'Rádio', goal: 'Gire o botão do rádio ou deslize a agulha até a banda indicada pela operadora.', requires: 'dialogue' },
+  { id: 'tuner', label: 'Rádio', goal: 'Gire o botão à direita até a banda indicada. Solte e espere um segundo pelo sinal.', requires: 'dialogue' },
   { id: 'cipher', label: 'Decodificador', goal: 'Ajuste os três rotores na ordem da mensagem, da esquerda para a direita.', requires: 'tuner' },
   { id: 'archive', label: 'Arquivo', goal: 'Transmissão recuperada. Você concluiu a aventura.', requires: 'cipher' },
 ] as const;
@@ -73,7 +73,7 @@ export function App() {
             <p {...stylex.props(echoStyles.location)}>{echoScenario.location}</p>
           </div>
           <div {...stylex.props(echoStyles.actions)}>
-            <a {...stylex.props(book.bare, echoStyles.link)} href="../"><Icon name="book" size={18} />Galeria de aventuras</a>
+            <a {...stylex.props(book.bare, echoStyles.link)} href="../index.html"><Icon name="book" size={18} />Galeria de aventuras</a>
             <button {...stylex.props(book.bare, echoStyles.link)} type="button" onClick={() => resetDialog.current?.showModal()}><Icon name="reset" size={18} />Reiniciar sinal</button>
           </div>
         </header>
@@ -115,8 +115,8 @@ export function App() {
           {scene === 'tuner' && <Suspense fallback={<p {...stylex.props(echoStyles.narrativeStage)} role="status">Inicializando rádio…</p>}>
             <TunerScene reducedMotion={reducedMotion} frequency={frequency} solved={snapshot.mechanismResults.tuner === 'solved'} onChange={(value) => {
               session.send({ type: 'MECHANISM_INPUT_CHANGED', mechanismId: 'tuner', value });
-              session.send({ type: value === echoScenario.targetBand ? 'MECHANISM_SOLVED' : 'MECHANISM_ACTIVE', mechanismId: 'tuner' });
-            }} onComplete={() => go('cipher')} />
+              session.send({ type: 'MECHANISM_ACTIVE', mechanismId: 'tuner' });
+            }} onTuned={() => session.send({ type: 'MECHANISM_SOLVED', mechanismId: 'tuner' })} onComplete={() => go('cipher')} />
           </Suspense>}
           {scene === 'cipher' && <Suspense fallback={<p {...stylex.props(echoStyles.narrativeStage)} role="status">Inicializando decodificador…</p>}>
             <CipherScene values={rotors} solved={snapshot.mechanismResults.cipher === 'solved'} onChange={(values, solved) => {
@@ -127,7 +127,7 @@ export function App() {
           {scene === 'archive' && <div {...stylex.props(echoStyles.narrativeStage)}>
             <SignalArchive />
             <div {...stylex.props(echoStyles.actions)}>
-              <a {...stylex.props(book.plate, echoStyles.button)} href="../">Voltar à galeria</a>
+              <a {...stylex.props(book.plate, echoStyles.button)} href="../index.html">Voltar à galeria</a>
               <button {...stylex.props(book.plate, echoStyles.button)} type="button" onClick={() => resetDialog.current?.showModal()}>Jogar novamente</button>
               <a {...stylex.props(book.plate, echoStyles.button)} href="../lab/">Explorar componentes</a>
             </div>
@@ -145,7 +145,7 @@ export function App() {
           <HintLadder theme={echoTheme} resetKey={resetKey + ':' + scene} hints={scene === 'tuner'
             ? ['A operadora informou uma banda na primeira mensagem.', 'Consulte a transmissão no registro de pistas.', 'A banda foi dita por extenso: setenta e três.']
             : ['Os três ecos estão na segunda mensagem da operadora.', 'Cada eco corresponde a um rotor, da esquerda para a direita.', 'Mantenha a ordem em que os números foram transmitidos.']}
-            solution={scene === 'tuner' ? 'Ajuste a frequência para 73 e selecione Abrir decodificador.' : 'Ajuste os rotores para 7, 3 e 1, da esquerda para a direita. Depois selecione Restaurar arquivo.'} />
+            solution={scene === 'tuner' ? 'Solte o botão na banda 73. Quando o sinal estabilizar, selecione Abrir decodificador.' : 'Ajuste os rotores para 7, 3 e 1, da esquerda para a direita. Depois selecione Restaurar arquivo.'} />
         </div>}
         <dialog {...stylex.props(book.paper, echoStyles.dialog)} ref={resetDialog} aria-labelledby="reset-title" aria-describedby="reset-description">
           <h2 id="reset-title">Reiniciar a aventura?</h2>

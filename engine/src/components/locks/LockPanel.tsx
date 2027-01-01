@@ -1,7 +1,8 @@
+import { ActiveInstrument } from '../hardware/Apparatus';
 import { art } from '../hardware/Art';
 import { useFeedback } from '../hardware/feedback';
 import * as stylex from '@stylexjs/stylex';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { headingFromOrientation, isCompassDirection, isHeadingAligned } from '../../input/deviceCompass';
 import { matchesLockInput, type LockDefinition, type LockValue } from '../../mechanisms/locks';
 import type { AreTheme } from '../../theme';
@@ -55,6 +56,7 @@ type CompassDeviceOrientationEvent = Event & {
 };
 
 export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotion = false, onSolved, onActive, onError }: LockPanelProps) {
+  const visible = useContext(ActiveInstrument);
   const sound = useFeedback();
   const locationRequest = useRef(0);
   const [heading, setHeading] = useState<number | null>(null);
@@ -105,7 +107,7 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
     if (definition.kind === 'compass' && Array.isArray(definition.solution) && sequence.length >= definition.solution.length) return;
     if (definition.kind !== 'numeric') {
       sound(definition.kind === 'colors' || definition.kind === 'grid-4x4' ? 'glass'
-        : definition.kind.includes('switches') || definition.kind === 'direction' ? 'lever' : 'pin');
+        : definition.kind.includes('switches') ? 'lever' : 'pin');
     }
     markActive();
     if (definition.kind === 'numeric') {
@@ -135,7 +137,7 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
   chooseCompassDirection.current = choose;
 
   useLayoutEffect(() => {
-    if (definition.kind !== 'compass' || typeof window === 'undefined') return;
+    if (!visible || definition.kind !== 'compass' || typeof window === 'undefined') return;
     const handleOrientation = (rawEvent: Event) => {
       const event = rawEvent as CompassDeviceOrientationEvent;
       const isNativeOrientationEvent = typeof window.DeviceOrientationEvent === 'function'
@@ -168,7 +170,7 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
       window.removeEventListener('deviceorientationabsolute', handleOrientation);
       window.removeEventListener('deviceorientation', handleOrientation);
     };
-  }, [definition.kind]);
+  }, [definition.kind,visible]);
 
   const inputValue = (): LockValue => {
     if (definition.kind === 'login') return `${text}:${secondaryText}`;
@@ -266,7 +268,7 @@ export function LockPanel({ definition, theme, title, resetKey = 0, reducedMotio
         {sequence.length ? sequence.map((item, i) => <span key={i}>{item}</span>) : 'Nenhuma posição selecionada.'}
       </div>}
       <p {...stylex.props(styles.feedback, status === 'error' && styles.feedbackError, status === 'solved' && styles.feedbackSolved,
-        definition.kind === 'musical' && (status === 'pending' || status === 'active') && styles.announced)} role="status">{message}</p>
+        !isGeolocation && (status === 'pending' || status === 'active') && styles.announced)} role="status">{message}</p>
     </div>
   );
 }

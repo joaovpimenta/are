@@ -1,74 +1,115 @@
 import * as stylex from '@stylexjs/stylex';
-import { useRef } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { AreTheme } from '../../theme';
-import { stepDialValue } from '../../mechanisms/dial';
-import { Surface } from '../hardware/Apparatus';
+import { nearestDialAngle } from '../../mechanisms/dial';
+import { ActiveInstrument, Surface } from '../hardware/Apparatus';
 import { art } from '../hardware/Art';
+import { makeRadio, radio, radioKnob } from '../hardware/models/radio';
 import { useFeedback } from '../hardware/feedback';
-import { capturePointer } from '../../input/pointerCapture';
+import { capturePointer, releasePointer } from '../../input/pointerCapture';
 
 type Tuner3DProps = {
   value: number; target?: number; frequencyLabel?: string; min?: number; max?: number;
-  theme: AreTheme; reducedMotion?: boolean; disabled?: boolean; onChange: (value: number) => void; flat?: boolean;
+  theme: AreTheme; reducedMotion?: boolean; disabled?: boolean; onChange: (value: number) => void;
+  onTuned?: () => void; flat?: boolean;
 };
 
 const s = stylex.create({
-  scale: { position: 'absolute', left: '7%', top: '53.8%', width: '86%', height: '16%', display: 'grid', alignItems: 'end' },
-  ticks: { display: 'flex', justifyContent: 'space-between', paddingBottom: '1%', fontSize: '5.1cqw', fontWeight: 750, color: 'var(--print-ink)', fontVariantNumeric: 'lining-nums' },
-  needle: { position: 'absolute', width: '1.1%', height: '97%', backgroundColor: 'var(--print-wine)', boxShadow: '1px 1px 2px #32180588' },
-  input: { position: 'absolute', inset: 0, margin: 0, width: '100%', height: '100%', minHeight: 44, opacity: 0.001, pointerEvents: 'auto', cursor: 'ew-resize', touchAction: 'pan-y' },
-  focus: { ':focus-within': { outline: '3px solid var(--print-wine)', outlineOffset: -1 } },
-  pointer: (degrees: number) => ({ position: 'absolute', width: '6%', height: '16%', top: '7%', borderRadius: 4,
-    backgroundColor: '#ffe1a1', boxShadow: '0 1px 2px #230700', transformOrigin: '50% 269%', transform: 'rotate(' + degrees + 'deg)' }),
-  knob: { touchAction: 'none', borderRadius: '50%', width: '22%', aspectRatio: '1', color: 'var(--print-ink)', fontSize: '7cqw', textShadow: '0 1px #ffc' },
-  label: { position: 'absolute', top: '73%', left: '33%', width: '34%', textAlign: 'center', color: 'var(--object-text)', fontSize: '4.2cqw', letterSpacing: '.05em', textShadow: '0 1px 3px #000' },
-  reading: { fontSize: '7.5cqw', fontVariantNumeric: 'lining-nums tabular-nums', fontWeight: 800, lineHeight: 1, padding: '0.4cqw 2.1cqw', backgroundColor: 'var(--object-surface)', color: 'var(--object-text)', boxShadow: 'inset 0 0 0 2px var(--object-metal)', borderRadius: 4 },
-  lamp: { position: 'absolute', width: '8%', aspectRatio: '1', borderRadius: '50%', backgroundColor: 'var(--object-success)', boxShadow: '0 0 12px var(--object-success)' },
+  knob: { width: '32%', aspectRatio: '1', pointerEvents: 'auto', cursor: 'grab', touchAction: 'none', borderRadius: '50%',
+    ':has(:focus-visible)': { outline: '3px solid var(--object-text)', outlineOffset: 3 },
+    ':active': { cursor: 'grabbing' } },
+  locked: { cursor: 'default', touchAction: 'pan-y' },
+  range: { position: 'absolute', margin: 0, inset: 0, width: '100%', height: '100%', opacity: 0, pointerEvents: 'none' },
 });
 
-export function Tuner3D({ value, target = 73, frequencyLabel = 'Frequência', min = 0, max = 99, theme, disabled, onChange, flat, reducedMotion }: Tuner3DProps) {
+type Turn = { id: number; angle: number; value: number; moved: boolean; x: number; y: number };
+function bearing(e: PointerEvent<HTMLDivElement>) {
+  const box = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - box.left) / box.width - .5;
+  const y = (e.clientY - box.top) / box.height - .5;
+  if (Math.hypot(x, y) < .09) return null;
+  return Math.atan2(x,-y);
+}
+
+export function Tuner3D({ value, target = 73, frequencyLabel = 'Frequência', min = 0, max = 99,
+  theme, disabled, onChange, onTuned, flat, reducedMotion }: Tuner3DProps) {
+  const visible = useContext(ActiveInstrument);
   const sound = useFeedback();
-  const drag = useRef<{ id: number; y: number; moved: boolean } | null>(null);
-  const solved = value === target;
-  const position = (value - min) / (max - min);
+  const drag = useRef<Turn | null>(null);
+  const knob = useRef<HTMLInputElement>(null);
+  const [held, setHeld] = useState(false);
+  const latest = useRef(onTuned);
+  useEffect(() => { latest.current = onTuned; }, [onTuned]);
+  const span = max - min;
+  const fraction = (value - min) / span;
+  const receiver = useMemo(() => min === 0 && max === 99 ? radio : makeRadio(min, max), [min, max]);
+  const clamp = (n: number) => Math.min(max, Math.max(min,n));
   const select = (next: number) => {
-    if (disabled || next === value) return;
-    sound('radio', next === target);
-    onChange(next);
+    const rounded = Math.round(clamp(next));
+    if (disabled || rounded === value) return;
+    sound('radio');
+    onChange(rounded);
   };
-  const step = (direction: number) => select(stepDialValue(value, direction, { min, max }));
-  return <Surface theme={theme} name="radio" flat={flat}
-    parts={[{ x: 50, y: 84.4, radius: 4.3, lit: solved, shape: 'lens' }, { x: 10 + position * 80, y: 56, radius: 1.65, shape: 'pin' }]}>
-    <div {...stylex.props(s.scale, s.focus)}>
-      <div {...stylex.props(s.ticks)}>{Array.from({ length: 6 }, (_, i) => <span key={i}>{i === 5 ? max : min + Math.round((max - min + 1) * i / 5)}</span>)}</div>
-      <div {...stylex.props(s.needle, art.mark(3 + position * 93, 0))} />
-      <input type="range" {...stylex.props(s.input)} aria-label={frequencyLabel} min={min} max={max} value={value} disabled={disabled}
-        onChange={e => select(Number(e.currentTarget.value))} />
-    </div>
-    {[-1, 1].map(dir => <button type="button" disabled={disabled} key={dir}
-      {...stylex.props(art.control, art.center, art.mark(dir < 0 ? 17.2 : 82.4, 84.2), s.knob)}
-      aria-label={dir < 0 ? 'Diminuir frequência' : 'Aumentar frequência'}
-      onKeyDown={e => {
-        if (e.key.startsWith('Arrow')) {
-          e.preventDefault();
-          e.stopPropagation();
-          step(e.key === 'ArrowRight' || e.key === 'ArrowUp' ? 1 : -1);
+  // Sampling a station during a sweep, or pausing with the knob held,
+  // must not open the receiver. The whole interval must be uninterrupted.
+  useEffect(() => {
+    if (!visible || disabled || held || Math.abs(value-target) > 1) return;
+    let timer: number;
+    function listen() {
+      window.clearTimeout(timer);
+      if (!document.hidden) timer = window.setTimeout(() => {
+        if (!drag.current && latest.current) {
+          sound('radio', true);
+          latest.current();
         }
+      }, 1000);
+    }
+    listen();
+    document.addEventListener('visibilitychange', listen);
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange',listen); };
+  }, [visible, disabled, held, target, value, sound]);
+  const cancel = (e: PointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id !== e.pointerId) return;
+    drag.current = null;
+    setHeld(false);
+    releasePointer(e.currentTarget, e.pointerId);
+  };
+
+  return <Surface theme={theme} pieces={receiver(fraction)} flat={flat} reducedMotion={reducedMotion}>
+    <div {...stylex.props(art.center, art.mark(radioKnob.x-1.25, radioKnob.y+2), s.knob, disabled && s.locked)}
+      onPointerDown={e => {
+        if (disabled || !e.isPrimary || e.button !== 0) return;
+        e.preventDefault();
+        knob.current?.focus({ preventScroll: true });
+        capturePointer(e.currentTarget, e.pointerId);
+        drag.current = { id: e.pointerId, angle: bearing(e) ?? (fraction-.5)*radioKnob.sweep, value, moved: false, x: e.clientX, y: e.clientY };
+        setHeld(true);
       }}
-      onPointerDown={e => { drag.current = { id: e.pointerId, y: e.clientY, moved: false }; capturePointer(e.currentTarget, e.pointerId); }}
       onPointerMove={e => {
-        const start = drag.current;
-        if (!start || e.pointerId !== start.id || !e.buttons || Math.abs(e.clientY - start.y) < 9) return;
-        step(e.clientY < start.y ? 1 : -1);
-        start.y = e.clientY;
-        start.moved = true;
+        const turn = drag.current;
+        if (disabled || turn?.id !== e.pointerId || !e.buttons) return;
+        const next = bearing(e);
+        if (next === null || (!turn.moved && Math.hypot(e.clientX-turn.x,e.clientY-turn.y) < 3)) return;
+        const delta = nearestDialAngle(turn.angle,next) - turn.angle;
+        turn.value = clamp(turn.value + span * delta / radioKnob.sweep);
+        turn.angle = next;
+        turn.moved = true;
+        select(turn.value);
       }}
-      onPointerCancel={() => { drag.current = null; }}
-      onClick={e => { if (!e.detail || !drag.current?.moved) step(dir); drag.current = null; }}>
-      <span {...stylex.props(s.pointer(position * 300 - 150), !reducedMotion && art.fly)} />
-      {dir < 0 ? '−' : '+'}</button>)}
-    <strong {...stylex.props(s.label)}>{solved ? 'SINTONIZADO' : 'BANDA'}</strong>
-    {flat && solved && <span {...stylex.props(s.lamp, art.center, art.mark(50, 84.4))} />}
-    <output aria-label="Frequência atual" {...stylex.props(art.center, art.mark(50, 38), s.reading)}>{String(value).padStart(2, '0')}</output>
+      onPointerUp={e => {
+        const turn = drag.current;
+        if (turn?.id !== e.pointerId) return;
+        const at = bearing(e);
+        // Tapping a graduation on the same bezel gives a non-drag alternative.
+        if (!turn.moved && at !== null) select(min + span * (.5 + at / radioKnob.sweep));
+        cancel(e);
+      }}
+      onPointerCancel={cancel} onLostPointerCapture={cancel}>
+      <input {...stylex.props(s.range)} ref={knob} aria-label={frequencyLabel} type="range" min={min} max={max} value={value}
+        disabled={disabled} aria-valuetext={'Banda ' + value} onChange={e => select(Number(e.currentTarget.value))}
+        onKeyDown={e => { if (/^(Arrow|Page|Home|End)/.test(e.key)) setHeld(true); }}
+        onKeyUp={() => setHeld(false)} onBlur={() => { if (!drag.current) setHeld(false); }} />
+    </div>
+    <output {...stylex.props(art.hidden)} aria-label="Frequência atual">{String(value).padStart(2, '0')}</output>
   </Surface>;
 }
