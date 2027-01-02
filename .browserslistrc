@@ -1,0 +1,4 @@
+# StyleX uses this list when lowering media queries. Android 9 on the
+# Mi 6 needs the min/max form rather than the newer range syntax.
+defaults
+chrome >= 101

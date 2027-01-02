@@ -6,6 +6,7 @@ import { prefersReducedMotion } from '../../core/reducedMotion';
 import { nearestDialAngle } from '../../mechanisms/dial';
 import { toObjectThemeStyle, type AreTheme } from '../../theme';
 import { HardwareViewport } from './HardwareViewport';
+import { hapticContact } from './haptics';
 import { InstrumentBoundary, supportsWebGL, usesSoftwareDriver } from './Instrument';
 import { forge, type Piece } from './Workshop';
 import { studioMaterial } from './finishes';
@@ -98,7 +99,7 @@ type SurfaceProps = {
 export function Surface({ pieces, children, theme, flat, reducedMotion, rayTarget, label = 'Mecanismo 3D' }: SurfaceProps) {
   const active = useContext(ActiveInstrument);
   const instant = useReducedInstrumentMotion(reducedMotion);
-  return <div {...stylex.props(styles.face)} style={toObjectThemeStyle(theme)}>
+  return <div {...stylex.props(styles.face)} {...hapticContact} style={toObjectThemeStyle(theme)}>
     {active && <div {...stylex.props(styles.depth)}>
       {flat ? <Projection pieces={pieces} theme={theme} /> :
         <HardwareViewport ariaLabel={label}>

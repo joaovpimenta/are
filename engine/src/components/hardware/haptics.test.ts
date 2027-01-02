@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { hapticMode, hapticPatterns, pulse, setHapticMode, subscribeHaptics, supportsHaptics } from './haptics';
+import { hapticContact, hapticMode, hapticPatterns, pulse, setHapticMode, subscribeHaptics, supportsHaptics } from './haptics';
 
 const vibrate = vi.fn<(pattern: VibratePattern) => boolean>(() => true);
 
@@ -20,7 +20,8 @@ it('keeps a finite, single vibration request per gesture and distinct outcomes',
   for (const [name, value] of Object.entries(hapticPatterns)) {
     const durations = typeof value === 'number' ? [value] : value;
     expect(durations.length % 2).toBe(1);
-    expect(durations.every(ms => Number.isInteger(ms) && ms > 0 && ms <= 55)).toBe(true);
+    expect(durations.every(ms => Number.isInteger(ms) && ms > 0)).toBe(true);
+    expect(durations.every((ms, i) => i % 2 ? ms >= 72 && ms <= 90 : ms <= 55)).toBe(true);
     pulse(name as keyof typeof hapticPatterns);
     expect(vibrate).toHaveBeenLastCalledWith(value);
   }
@@ -38,8 +39,46 @@ it('lengthens only the impacts, previews the setting once and cancels immediatel
   pulse('success');
   setHapticMode('off');
   pulse('reject');
-  expect(vibrate.mock.calls).toEqual([[[15,16,29]], [20], [[31,55,54]], [0]]);
+  expect(vibrate.mock.calls).toEqual([[[15,84,29]], [20], [[31,84,54]], [0]]);
   expect(window.localStorage.getItem('are.haptics')).toBe('off');
+});
+
+const finger = { pointerType: 'touch', pointerId: 9, isPrimary: true };
+
+it('waits for the first Android release, then strikes immediately from the second contact', () => {
+  const userActivation = { hasBeenActive: false };
+  vi.stubGlobal('navigator', { vibrate, userActivation });
+  hapticContact.onPointerDownCapture(finger);
+  pulse('blocked');
+  expect(vibrate).not.toHaveBeenCalled();
+  userActivation.hasBeenActive = true;
+  hapticContact.onPointerUp({ pointerId: 8 });
+  expect(vibrate).not.toHaveBeenCalled();
+  hapticContact.onPointerUp(finger);
+  expect(vibrate).toHaveBeenCalledWith(hapticPatterns.blocked);
+  hapticContact.onPointerDownCapture(finger);
+  pulse('note');
+  expect(vibrate).toHaveBeenCalledTimes(2);
+  hapticContact.onPointerUp(finger);
+  expect(vibrate).toHaveBeenCalledTimes(2);
+});
+
+it('discards a cancelled first touch and lets the final result replace a pending contact', () => {
+  const userActivation = { hasBeenActive: false };
+  vi.stubGlobal('navigator', { vibrate, userActivation });
+  hapticContact.onPointerDownCapture(finger);
+  pulse('pin');
+  hapticContact.onPointerCancel(finger);
+  userActivation.hasBeenActive = true;
+  hapticContact.onPointerUp(finger);
+  expect(vibrate).not.toHaveBeenCalled();
+  userActivation.hasBeenActive = false;
+  hapticContact.onPointerDownCapture(finger);
+  pulse('lift');
+  userActivation.hasBeenActive = true;
+  pulse('success');
+  hapticContact.onPointerUp(finger);
+  expect(vibrate.mock.calls).toEqual([[hapticPatterns.success]]);
 });
 
 it('syncs a preference from another tab without replaying its sample', () => {

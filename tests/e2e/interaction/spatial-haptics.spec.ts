@@ -3,9 +3,8 @@ import { expect, test } from '../fixtures';
 import { pulses, recordHaptics } from '../haptics';
 import { boxPoint } from '../helpers';
 
-test.beforeEach(async ({ page }) => recordHaptics(page));
-
 test('A cable gives one knock at the obstruction and only seats in a free socket', async ({ page, hasTouch }) => {
+  await recordHaptics(page, hasTouch);
   await page.goto('/lab/switches/');
   const board = page.getByRole('region', { name:'Central telefônica' });
   const socket = (n: number) => board.locator('[data-socket="' + n + '"]');
@@ -34,6 +33,7 @@ test('A cable gives one knock at the obstruction and only seats in a free socket
 });
 
 test('A moving seal lifts once, leaves no impression on Escape, then presses into the wax', async ({ page }) => {
+  await recordHaptics(page);
   await page.emulateMedia({ reducedMotion:'reduce' });
   await page.addInitScript(() => Object.defineProperty(window,'WebGL2RenderingContext',{ value:undefined }));
   await page.goto('/lab/sequence/');
@@ -58,6 +58,7 @@ test('A moving seal lifts once, leaves no impression on Escape, then presses int
 });
 
 test('The distributor only clicks on a committed throw, with different cues for opening and closing', async ({ page }) => {
+  await recordHaptics(page);
   await page.goto('/lab/levers/');
   await page.getByLabel('Distribuidor de energia 3D', { exact:true }).locator('canvas[data-scene-ready]').waitFor();
   const lever = (name: string) => page.getByRole('button', { name:new RegExp('Alavanca ' + name + ':') });

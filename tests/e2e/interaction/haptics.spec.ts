@@ -31,12 +31,12 @@ test('Vibration duration follows the player across Lab, room and adventure, inde
   await key('Índice da sala').click();
   await expect(setting).toHaveValue('off');
   await setting.selectOption('long');
-  expect(await pulses(page)).toEqual([[15,16,29]]);
+  expect(await pulses(page)).toEqual([[15,84,29]]);
   await page.goto('/echo-station/');
   await expect(setting).toHaveValue('long');
   await key('Continuar').click();
   await key('Concluir').click();
-  expect(await pulses(page)).toEqual([10, [31,55,54]]);
+  expect(await pulses(page)).toEqual([10, [31,84,54]]);
   const knob = page.getByRole('slider', { name:'Frequência do rádio' });
   await knob.fill('62');
   await page.reload();

@@ -9,7 +9,7 @@ vi.mock('@stylexjs/stylex', () => ({
   create: <Styles,>(styles: Styles) => styles,
   props: () => ({}),
 }));
-vi.mock('../hardware/haptics', () => ({ pulse: vi.fn() }));
+vi.mock(import('../hardware/haptics'), async original => ({ ...await original(), pulse: vi.fn() }));
 
 afterEach(() => {
   cleanup();

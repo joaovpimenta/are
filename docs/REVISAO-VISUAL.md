@@ -123,13 +123,21 @@ Na sala, abra o índice para escolher **Vibração curta**, **Vibração longa**
 
 Os [padrões do motor](../engine/src/components/hardware/haptics.ts) usam milissegundos de vibração alternados com pausas. O modo longo estende só a vibração em 70%, com arredondamento para milissegundos inteiros. A [API de vibração](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/vibrate) depende do navegador e das configurações do aparelho. Ela não oferece ajuste de força. Se a API estiver ausente, o índice informa a indisponibilidade e as barras compactas ocultam o seletor. Cor, movimento, texto e sons continuam disponíveis de forma independente.
 
+No primeiro toque, alguns navegadores Android só autorizam a vibração ao levantar o dedo. O jogo aguarda essa liberação uma única vez, descarta gestos cancelados e dá prioridade ao resultado do enigma. Nos toques seguintes, o contato já pode vibrar ao pressionar. Nos sinais duplos, uma pausa de 84 ms separa as batidas nos dois modos. A pausa não bloqueia o próximo gesto.
+
 Os testes de [preferências e objetos](../tests/e2e/interaction/haptics.spec.ts) e de [manipulação direta](../tests/e2e/interaction/spatial-haptics.spec.ts) registram as chamadas que chegam ao navegador. Para conferir o contraste entre retirada, encaixe e bloqueio na central, toque primeiro no 2, depois no 10 e no 6. Alterne a duração e repita após reiniciar.
+
+### Conferência em Android
+
+No Xiaomi Mi 6 com Android 9 e Chrome 101, a sala foi concluída por toque automatizado no aparelho via USB, com a mídia zerada. Para cada uma das 24 peças, comparei as durações pedidas pelo jogo com as entradas do Chrome no histórico do serviço de vibração do Android. Nesse percurso, os 97 pedidos produziram 139 registros de pulso com as durações esperadas. O histórico confirma os comandos recebidos pelo sistema. A sensação na mão e a força do motor continuam dependendo do aparelho.
+
+A central também foi exercitada com a duração longa e com a vibração desligada. O primeiro toque do piano, o arrasto cancelado da rosa dos ventos e a resolução manual após simular a recusa da bússola foram verificados separadamente no mesmo telefone. O Chrome 101 precisa de consultas de largura no formato `min-width` e `max-width` para aplicar os ajustes de telas pequenas. A [configuração de navegadores](../.browserslistrc) orienta a geração dessas regras pelo StyleX.
 
 ## Conferência
 
 O roteiro de regressão inclui o toque em ↑, arrasto de 12 px sobre → com retorno ao ponto de partida e toque em →. O resultado esperado é ↑ →. A repetição com a página completa usa 728 × 696 px. Depois da recusa de permissão da bússola, N, NE, E e SE devem abrir o cadeado.
 
-A suíte também cobre a combinação incorreta do cofre, o limite temporal do rádio, os 13 cadeados sem WebGL, o retorno por teclado, a continuidade na sala e a retomada da aventura. O Chromium emula toque e tamanhos de tela. Os testes de áudio e vibração inspecionam a geração de som e os pedidos ao navegador. A sensação física, a precisão do GPS e a orientação de um aparelho real exigem teste no dispositivo. Alguns navegadores limitam sensores em HTTP. O Lab oferece rumos manuais e simulação de posição para esses casos.
+A suíte também cobre a combinação incorreta do cofre, o limite temporal do rádio, os 13 cadeados sem WebGL, o retorno por teclado, a continuidade na sala e a retomada da aventura. O Chromium emula toque e tamanhos de tela. Os testes de áudio e vibração inspecionam a geração de som e os pedidos ao navegador. A precisão do GPS e a orientação real dependem de testes com os sensores do aparelho. Alguns navegadores limitam sensores em HTTP. O Lab oferece rumos manuais e simulação de posição para esses casos.
 
 ## Hospedagem de revisão
 
