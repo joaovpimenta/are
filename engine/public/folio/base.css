@@ -1,0 +1,17 @@
+@font-face {
+  font-family: Alegreya;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url(alegreya-latin.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Alex Brush';
+  font-weight: 400;
+  font-display: swap;
+  src: url(alex-brush-400-latin.woff2) format('woff2');
+}
+:root {
+  --paper-grain: linear-gradient(127deg, #f3e7c20a, #29180b0d);
+  color-scheme: light;
+  background: #0b2825;
+}

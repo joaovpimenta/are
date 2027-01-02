@@ -1,22 +1,10 @@
 import type { DialogueLine } from '@are/engine/components/dialogue/DialoguePanel';
-import type { AreTheme } from '@are/engine/theme';
+import { defaultTheme, type AreTheme } from '@are/engine/theme';
 
 export const echoTheme: AreTheme = {
-  background: '#05080c',
-  surface: '#11171c',
-  surfaceRaised: '#1a242b',
-  text: '#f2eadf',
-  muted: '#9a9b96',
-  accent: '#ffad55',
-  accentSoft: '#4a2910',
-  success: '#7bf2bd',
-  danger: '#ff6d78',
-  warning: '#ffd166',
-  metal: '#87949c',
-  metalDark: '#202b31',
-  metalLight: '#d9e0df',
-  ink: '#040708',
-  glow: '#ffc275',
+  ...defaultTheme,
+  background: '#081d23', surface: '#113d40', surfaceRaised: '#2c5960',
+  accent: '#ffd080', metal: '#d49956', metalDark: '#6c3b26', ink: '#101d25',
 };
 
 export const echoScenario = {

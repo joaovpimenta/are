@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { LOCK_PRESETS } from './lockPresets';
 
 describe('lock presets', () => {
-  it('keeps each Crack & Reveal mechanism in its own unique section', () => {
-    expect(LOCK_PRESETS).toHaveLength(14);
-    expect(new Set(LOCK_PRESETS.map((preset) => preset.definition.id)).size).toBe(14);
-    expect(new Set(LOCK_PRESETS.map((preset) => preset.definition.kind)).size).toBe(14);
+  it('keeps a single rose in the archive and each mechanism in its own section', () => {
+    expect(LOCK_PRESETS).toHaveLength(13);
+    expect(new Set(LOCK_PRESETS.map((preset) => preset.definition.id)).size).toBe(LOCK_PRESETS.length);
+    const kinds = new Set(LOCK_PRESETS.map((preset) => preset.definition.kind));
+    expect(kinds.size).toBe(LOCK_PRESETS.length);
+    expect(kinds.has('direction')).toBe(false);
   });
 
   it('documents an objective test solution for every mechanism', () => {

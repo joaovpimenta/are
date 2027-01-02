@@ -1,6 +1,7 @@
 export { Keypad3D } from './components/keypad/Keypad3D';
 export { createKeypadMachine } from './components/keypad/keypadMachine';
 export { Dial3D } from './components/dial/Dial3D';
+export { SafeDial } from './components/dial/SafeDial';
 export { LockPanel } from './components/locks/LockPanel';
 export { LockObject3D } from './components/locks/LockObject3D';
 export type { LockVisualStatus } from './components/locks/LockObject3D';
@@ -52,6 +53,8 @@ export type { InventoryItem } from './components/inventory/InventoryPanel';
 export { DialoguePanel } from './components/dialogue/DialoguePanel';
 export type { DialogueChoice, DialogueLine } from './components/dialogue/DialoguePanel';
 export { SequenceInput } from './components/sequence/SequenceInput';
+export { CordBoard } from './components/switches/CordBoard';
+export { crossings, initialCords, movePlug } from './mechanisms/cords';
 export { SwitchGroup } from './components/switches/SwitchGroup';
 export { RevealClue } from './components/reveal/RevealClue';
 export { HintLadder } from './components/reveal/HintLadder';

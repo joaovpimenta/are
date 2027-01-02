@@ -1,4 +1,10 @@
+import { Miniature } from '../hardware/Exhibit';
+import { evidence } from '../hardware/models/evidence';
+import { useFeedback } from '../hardware/feedback';
+import { useStroke } from '../hardware/useStroke';
+import { book, Icon } from '../folio/Book';
 import * as stylex from '@stylexjs/stylex';
+import { useState, type ReactNode } from 'react';
 import type { AreTheme } from '../../theme';
 import { toObjectThemeStyle } from '../../theme';
 
@@ -9,77 +15,24 @@ type FeedbackPanelProps = {
   title?: string;
   message?: string;
   theme: AreTheme;
+  receipt?: ReactNode;
   onReset?: () => void;
 };
 
 const styles = stylex.create({
-  panel: {
-    display: 'grid',
-    gap: 8,
-    padding: 16,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 28%, transparent)',
-    borderRadius: 18,
-    backgroundColor: 'color-mix(in srgb, var(--object-surface) 92%, transparent)',
-    color: 'var(--object-text)',
-  },
-  panelSuccess: {
-    borderColor: 'var(--object-success)',
-    boxShadow: '0 0 26px color-mix(in srgb, var(--object-success) 22%, transparent)',
-  },
-  panelError: {
-    borderColor: 'var(--object-danger)',
-    boxShadow: '0 0 26px color-mix(in srgb, var(--object-danger) 22%, transparent)',
-  },
-  eyebrow: {
-    margin: 0,
-    color: 'var(--object-muted)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 10,
-    fontWeight: 900,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-  },
-  title: {
-    margin: 0,
-    fontSize: 15,
-  },
-  message: {
-    margin: 0,
-    color: 'var(--object-muted)',
-    fontSize: 12,
-    lineHeight: 1.5,
-  },
-  successText: {
-    color: 'var(--object-success)',
-  },
-  errorText: {
-    color: 'var(--object-danger)',
-  },
-  button: {
-    justifySelf: 'start',
-    minHeight: 48,
-    paddingBlock: 8,
-    paddingInline: 12,
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: 'color-mix(in srgb, var(--object-accent) 26%, transparent)',
-    borderRadius: 9,
-    color: 'var(--object-text)',
-    backgroundColor: 'var(--object-surface-raised)',
-    cursor: 'pointer',
-    fontWeight: 800,
-    ':focus-visible': {
-      outlineWidth: 3,
-      outlineStyle: 'solid',
-      outlineColor: 'var(--object-accent)',
-      outlineOffset: 2,
-    },
-  },
+  panel: { justifyItems: 'center', textAlign: 'center' },
+  message: { maxWidth: '36ch', margin: 0 },
+  seal: { width: '100%', display:'grid', justifyItems:'center', padding:0, gap:2,
+    color:'var(--print-wine)', ':active': { backgroundColor:'transparent' } },
+  receipt: { borderBlockWidth:3, borderBlockStyle:'double', borderBlockColor:'var(--print-rule)',
+    paddingBlock:10, maxWidth:'36ch', width:'100%', textWrap:'pretty' },
 });
 
-export function FeedbackPanel({ status, title, message, theme, onReset }: FeedbackPanelProps) {
+export function FeedbackPanel({ status, title, message, theme, receipt, onReset }: FeedbackPanelProps) {
+  const sound = useFeedback();
+  const [issued,setIssued] = useState(false);
+  const imprint = status === 'success' ? 'success' : status === 'error' ? 'reject' : 'stamp';
+  const stroke = useStroke<boolean>();
   const variables = toObjectThemeStyle(theme);
   const label = status === 'success' ? 'sucesso' : status === 'error' ? 'erro' : 'aguardando';
   const fallbackTitle = status === 'success' ? 'Mecanismo desbloqueado' : status === 'error' ? 'Sinal rejeitado' : 'Aguardando ação';
@@ -87,18 +40,24 @@ export function FeedbackPanel({ status, title, message, theme, onReset }: Feedba
 
   return (
     <section
-      {...stylex.props(styles.panel, status === 'success' ? styles.panelSuccess : status === 'error' ? styles.panelError : undefined)}
+      {...stylex.props(book.paper, book.note, styles.panel)}
       style={variables}
       aria-live="polite"
       aria-atomic="true"
     >
-      <p {...stylex.props(styles.eyebrow)}>{label}</p>
-      <h3 {...stylex.props(styles.title, status === 'success' ? styles.successText : status === 'error' ? styles.errorText : undefined)}>
+      {receipt ? <button type="button" {...stylex.props(book.bare, styles.seal)} {...stroke.bind(true)}
+        aria-expanded={issued} onClick={() => { sound(issued ? 'paper' : 'stamp', false, issued ? 'paper' : imprint); setIssued(!issued); }}>
+        <Miniature theme={theme} size="stamp" pieces={evidence('stamp').map(piece=>({...piece, y:stroke.down ? 11 : 0}))}/>
+        {issued ? 'Recolher boletim' : 'Carimbar boletim'}
+      </button> : <Miniature theme={theme} pieces={evidence(status === 'success' ? 'seal' : status === 'error' ? 'lens' : 'stamp')} size="stamp" />}
+      <p {...stylex.props(book.stamp, status === 'success' && book.success)}><Icon name={status === 'success' ? 'feedback' : status === 'error' ? 'reset' : 'motion'} size={18} /> {label}</p>
+      <h3 {...stylex.props(book.title, status === 'success' ? book.success : status === 'error' ? book.error : undefined)}>
         {title ?? fallbackTitle}
       </h3>
       <p {...stylex.props(styles.message)}>{message ?? fallbackMessage}</p>
+      {issued && receipt && <div {...stylex.props(styles.receipt)}>{receipt}</div>}
       {onReset ? (
-        <button {...stylex.props(styles.button)} type="button" onClick={onReset}>
+        <button {...stylex.props(book.plate)} type="button" onClick={() => { sound('stamp'); onReset(); }}>
           Resetar objeto
         </button>
       ) : null}

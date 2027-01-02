@@ -18,8 +18,19 @@ describe('build assembly', () => {
   });
 
   it('rewrites Lab assets for direct nested routes', () => {
+    expect(labRouteIndex('<link rel="stylesheet" href="../folio/base.css">'))
+      .toBe('<link rel="stylesheet" href="../../folio/base.css">');
+    expect(labRouteIndex('<link rel="modulepreload" href="../players/shared.js">'))
+      .toBe('<link rel="modulepreload" href="../../players/shared.js">');
     expect(labRouteIndex('<script src="./assets/app.js"></script>'))
       .toBe('<script src="../assets/app.js"></script>');
+  });
+
+  it('keeps standalone adventure builds as the default', () => {
+    const manifest = { id: 'safe', title: 'Safe', description: 'Safe', package: '@are/safe', entry: 'src/main.tsx' };
+    expect(validateAdventureManifest(manifest).sharedPlayer).toBe(false);
+    expect(validateAdventureManifest({ ...manifest, sharedPlayer: true }).sharedPlayer).toBe(true);
+    expect(() => validateAdventureManifest({ ...manifest, sharedPlayer: 'false' })).toThrow(/boolean/);
   });
 
   it('requires all catalog fields before assembly', () => {

@@ -3,5 +3,6 @@
   "title": "Echo Station",
   "description": "Restaure uma transmissão abandonada e decifre o último arquivo da operadora.",
   "package": "@are/adventure-echo-station",
+  "sharedPlayer": true,
   "entry": "src/main.tsx"
 }

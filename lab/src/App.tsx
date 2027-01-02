@@ -1,8 +1,9 @@
+import { InstrumentMotion } from '@are/engine/components/hardware/Apparatus';
 import { prefersReducedMotion } from '@are/engine/core/reducedMotion';
 import { createAdventureSession } from '@are/engine/session/adventureSession';
 import { useModuleSnapshot } from '@are/engine/session/react';
 import { amberTheme, defaultTheme, toLabThemeStyle, toObjectThemeStyle } from '@are/engine/theme';
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { LabHarness } from './harness/LabHarness';
 import { Overview } from './harness/Overview';
 import {
@@ -10,8 +11,11 @@ import {
   LAB_REQUIRED_MECHANISMS,
   type LabRouteId,
   parseLabRoute,
+  labRouteHref,
 } from './model';
 import { renderLabRoute } from './routes';
+
+const Room = lazy(async () => ({default:(await import('./room/Room')).Room}));
 
 export function App() {
   const session = useMemo(() => createAdventureSession({
@@ -66,15 +70,24 @@ export function App() {
   };
 
   const entry = LAB_ENTRIES.find((candidate) => candidate.id === route);
-  const content = route === 'overview' || !entry
-    ? <Overview snapshot={snapshot} onNavigate={navigate} />
-    : renderLabRoute(route, {
+  const toggleTheme = () => setThemeName(value => value === 'cyan' ? 'amber' : 'cyan');
+  const toggleMotion = () => setReducedMotion(value => !value);
+  const content = route === 'sala'
+    ? <Suspense fallback={<p role="status">Abrindo o livro…</p>}>
+        <Room key={resetVersion} theme={theme} reducedMotion={reducedMotion} resetVersion={resetVersion} session={session}
+          snapshot={snapshot} onReset={reset} onToggleReducedMotion={toggleMotion} onToggleTheme={toggleTheme} />
+      </Suspense>
+    : route === 'overview' || !entry
+    ? <Overview snapshot={snapshot} theme={theme} onNavigate={navigate} />
+    : renderLabRoute(entry.id, {
         entry,
         theme,
         reducedMotion,
         resetVersion,
         session,
         snapshot,
+        onReset: reset,
+        onExamine: id => navigate(id, labRouteHref(id, window.location.pathname)),
       });
 
   return (
@@ -86,11 +99,11 @@ export function App() {
         themeName={themeName}
         reducedMotion={reducedMotion}
         onNavigate={navigate}
-        onToggleTheme={() => setThemeName((value) => value === 'cyan' ? 'amber' : 'cyan')}
-        onToggleReducedMotion={() => setReducedMotion((value) => !value)}
+        onToggleTheme={toggleTheme}
+        onToggleReducedMotion={toggleMotion}
         onReset={reset}
       >
-        {content}
+        <InstrumentMotion.Provider value={reducedMotion}>{content}</InstrumentMotion.Provider>
       </LabHarness>
     </div>
   );

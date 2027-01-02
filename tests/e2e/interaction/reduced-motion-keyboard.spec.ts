@@ -4,10 +4,11 @@ test('reduced motion keeps the Dial functional without intermediate animation', 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/lab/dial/');
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
-  const increase = page.getByRole('button', { name: 'Aumentar dial' });
-  await increase.focus();
+  const selected = page.getByRole('button', { name: 'Girar para 2' });
+  await selected.focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('output').first()).toHaveText('03');
+  await expect(page.getByRole('button', { name: 'Girar para 3' })).toBeFocused();
 });
 
 test('keyboard fallbacks cover Tab, Enter, Space and arrows where applicable', async ({ page }) => {
@@ -18,7 +19,7 @@ test('keyboard fallbacks cover Tab, Enter, Space and arrows where applicable', a
   await page.keyboard.press('Tab');
   await page.keyboard.type('1984');
   await page.keyboard.press('Enter');
-  await expect(page.getByText('solved', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Resolvido', { exact: true }).first()).toBeVisible();
 
   await page.goto('/lab/levers/');
   const north = page.getByRole('button', { name: /Alavanca N:/ });
@@ -28,7 +29,7 @@ test('keyboard fallbacks cover Tab, Enter, Space and arrows where applicable', a
   await expect(north).toHaveAttribute('aria-pressed', 'true');
 
   await page.goto('/lab/tuner/');
-  const increaseFrequency = page.getByRole('button', { name: 'Aumentar frequência' });
+  const increaseFrequency = page.getByRole('slider', { name: 'Frequência' });
   await increaseFrequency.scrollIntoViewIfNeeded();
   await increaseFrequency.focus();
   await page.keyboard.press('ArrowRight');

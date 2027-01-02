@@ -10,7 +10,7 @@ export function RevealRoute({ entry, theme, resetVersion, session, snapshot }: L
     <MechanismPage
       entry={entry}
       status={status}
-      visual={<div {...stylex.props(labStyles.domStage)}><RevealClue resetKey={resetVersion} title="Arquivo ECHO 07" teaser="A telemetria está coberta por uma camada de ruído magnético." content="FREQUÊNCIA 73 · ROTORES 731 · ENERGIA N/S" theme={theme} onReveal={() => session.send({ type: 'MECHANISM_SOLVED', mechanismId: 'reveal' })} /></div>}
+      visual={<div {...stylex.props(labStyles.domStage)}><RevealClue resetKey={resetVersion} title="Arquivo ECHO 07" teaser="O envelope guarda a transcrição do sinal da estação." content="FREQUÊNCIA 73 · ROTORES NA FITA DA CENTRAL · ENERGIA N/S" theme={theme} onReveal={() => session.send({ type: 'MECHANISM_SOLVED', mechanismId: 'reveal' })} /></div>}
       telemetry={<span>arquivo={status}</span>}
     />
   );

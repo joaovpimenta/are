@@ -3,6 +3,7 @@ import { lazy, Suspense } from 'react';
 import type { ComponentType, ReactNode } from 'react';
 import type { LabMechanismId, LabRouteProps } from '../model';
 import { DialRoute } from './DialRoute';
+import { KeypadRoute } from './KeypadRoute';
 
 const styles = stylex.create({
   loading: {
@@ -10,10 +11,8 @@ const styles = stylex.create({
     placeItems: 'center',
     minHeight: 360,
     color: 'var(--are-muted)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    fontSize: 12,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+    fontSize: 17,
+    fontWeight: 600,
   },
 });
 
@@ -25,10 +24,9 @@ function routeModule<T extends Record<string, ComponentType<LabRouteProps>>>(
 }
 
 const routes: Record<LabMechanismId, ComponentType<LabRouteProps>> = {
-  keypad: routeModule(() => import('./KeypadRoute'), 'KeypadRoute'),
-  // The dial is the primary touch surface and is also the return target from
-  // the cipher test. Keep it in the Lab shell so a narrow WebKit viewport
-  // cannot strand the user on the route loading fallback after a transition.
+  // Both accept keyboard input the moment the dialog gets focus, before
+  // the player has selected any one key. Keep them available at that point.
+  keypad: KeypadRoute,
   dial: DialRoute,
   inventory: routeModule(() => import('./InventoryRoute'), 'InventoryRoute'),
   dialogue: routeModule(() => import('./DialogueRoute'), 'DialogueRoute'),
@@ -45,7 +43,7 @@ const routes: Record<LabMechanismId, ComponentType<LabRouteProps>> = {
 export function renderLabRoute(id: LabMechanismId, props: LabRouteProps): ReactNode {
   const Route = routes[id];
   return (
-    <Suspense fallback={<div {...stylex.props(styles.loading)} role="status">Inicializando artefato…</div>}>
+    <Suspense fallback={<div {...stylex.props(styles.loading)} role="status">Abrindo a peça…</div>}>
       <Route key={props.resetVersion} {...props} />
     </Suspense>
   );

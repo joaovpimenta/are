@@ -15,19 +15,27 @@ async function resetSession(page: Page) {
 }
 
 test('Keypad: initial, invalid, repeated input, resolution, disabled and reset', async ({ page }) => {
+  await page.clock.install();
   await page.goto('/lab/keypad/');
   const key = (label: string) => page.getByRole('button', { name: label, exact: true });
   await expect(mechanismStatus(page, 'idle')).toBeVisible();
-  await expect(page.getByText('entrada=----')).toBeVisible();
+  await expect(page.getByLabel('Código digitado')).toHaveText('----');
 
   for (const digit of ['0', '0', '0', '0']) await tap(page, key(digit));
+  await expect(page.getByLabel('Código digitado')).toHaveText('0000');
+  // The keypad clears a rejected attempt after 900 ms. A software WebGL frame
+  // can take longer than that, so observe both states on the browser clock.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 10_000));
   await tap(page, key('OK'));
-  await expect(mechanismStatus(page, 'error')).toBeVisible({ timeout: 600 });
-  await expect(mechanismStatus(page, 'idle')).toBeVisible({ timeout: 1500 });
+  await expect(mechanismStatus(page, 'error')).toBeVisible();
+  await page.clock.fastForward(900);
+  await expect(mechanismStatus(page, 'idle')).toBeVisible();
+  await expect(page.getByLabel('Código digitado')).toHaveText('----');
+  await page.clock.resume();
 
   await tap(page, key('1'));
   await tap(page, key('1'));
-  await expect(page.getByText('entrada=11')).toBeVisible();
+  await expect(page.getByLabel('Código digitado')).toHaveText('11');
   await tap(page, key('C'));
   for (const digit of ['1', '9', '8', '4']) await tap(page, key(digit));
   await tap(page, key('OK'));
@@ -37,51 +45,58 @@ test('Keypad: initial, invalid, repeated input, resolution, disabled and reset',
   await resetSession(page);
   await expect(mechanismStatus(page, 'idle')).toBeVisible();
   await expect(key('1')).toBeEnabled();
-  await expect(page.getByText('entrada=----')).toBeVisible();
+  await expect(page.getByLabel('Código digitado')).toHaveText('----');
 });
 
 test('Dial: initial, invalid step, full solution, disabled and reset', async ({ page }) => {
   await page.goto('/lab/dial/');
-  const decrease = page.getByRole('button', { name: 'Diminuir dial' });
-  const increase = page.getByRole('button', { name: 'Aumentar dial' });
+  const ring = page.getByRole('group', { name: 'Segredo do cofre' });
+  const digit = (n: number) => ring.getByRole('button', { name: 'Girar para ' + n });
+  await expect(ring.getByRole('button')).toHaveCount(10);
   const output = page.locator('article output').first();
   await expect(output).toHaveText('02');
 
-  await tap(page, increase);
+  await tap(page, digit(3));
   await expect(output).toHaveText('03');
   await expect(mechanismStatus(page, 'active')).toBeVisible();
-  for (let step = 0; step < 4; step += 1) await tap(page, increase);
-  await expect(output).toHaveText('07');
+  await tap(page, digit(4));
+  await tap(page, digit(5));
+  await expect(mechanismStatus(page, 'error')).toBeVisible();
+  await expect(ring.getByLabel('Combinação registrada')).toHaveText('345');
+  await tap(page, digit(7));
+  await expect(ring.getByLabel('Combinação registrada')).toHaveText('7··');
+  await expect(mechanismStatus(page, 'active')).toBeVisible();
+  await tap(page, digit(3));
+  await tap(page, digit(1));
+  await expect(output).toHaveText('01');
   await expect(mechanismStatus(page, 'solved')).toBeVisible();
-  await expect(increase).toBeDisabled();
-  await expect(decrease).toBeDisabled();
+  await expect(ring.getByRole('button')).toHaveCount(0);
+  await expect(ring.getByRole('img', { name: /Cofre aberto/ })).toBeVisible();
 
   await resetSession(page);
   await expect(output).toHaveText('02');
-  await expect(increase).toBeEnabled();
+  await expect(digit(3)).toBeEnabled();
 });
 
 test('Signal Tuner: pointer input changes value, keyboard completes solution, disabled and reset', async ({ page }) => {
   await page.goto('/lab/tuner/');
   const slider = page.getByRole('slider', { name: 'Frequência' });
-  const decrease = page.getByRole('button', { name: 'Diminuir frequência' });
-  const increase = page.getByRole('button', { name: 'Aumentar frequência' });
+  await expect(page.getByRole('button', { name: /frequência/ })).toHaveCount(0);
   await expect(slider).toHaveValue('41');
 
   const center = await boxPoint(slider, 'center');
-  await page.touchscreen.tap(center.x + 8, center.y);
+  await page.touchscreen.tap(center.x + 28, center.y);
   await expect.poll(async () => Number(await slider.inputValue())).not.toBe(41);
   await expect(mechanismStatus(page, 'active')).toBeVisible();
 
-  await increase.focus();
+  await slider.focus();
   const current = Number(await slider.inputValue());
   const direction = current <= 73 ? 'ArrowRight' : 'ArrowLeft';
   for (let step = 0; step < Math.abs(73 - current); step += 1) await page.keyboard.press(direction);
   await expect(slider).toHaveValue('73');
   await expect(mechanismStatus(page, 'solved')).toBeVisible();
   await expect(slider).toBeDisabled();
-  await expect(decrease).toBeDisabled();
-  await expect(increase).toBeDisabled();
+
 
   await resetSession(page);
   await expect(slider).toHaveValue('41');
@@ -122,7 +137,7 @@ test('Cipher Rotor: invalid step, complete solution, disabled, navigation return
   for (let step = 0; step < 6; step += 1) await tap(page, plus(1));
   for (let step = 0; step < 3; step += 1) await tap(page, plus(2));
   await tap(page, plus(3));
-  await expect(page.getByText('rotors=731')).toBeVisible();
+  await expect(page.locator('article output')).toHaveText(['7', '3', '1']);
   await expect(mechanismStatus(page, 'solved')).toBeVisible();
   for (const index of [1, 2, 3]) {
     await expect(plus(index)).toBeDisabled();
@@ -133,7 +148,7 @@ test('Cipher Rotor: invalid step, complete solution, disabled, navigation return
   await expect(page.getByRole('heading', { name: 'Dial' })).toBeVisible();
   await page.getByRole('link', { name: /Cipher rotor/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Cipher rotor' })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Cipher rotor/ }).first().getByText('solved')).toBeVisible();
+  await expect(page.getByRole('link', { name: /Cipher rotor/ }).first()).toHaveAttribute('data-status', 'solved');
 
   await resetSession(page);
   await expect(rotor(1)).toHaveText('0');

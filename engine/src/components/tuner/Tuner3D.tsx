@@ -1,213 +1,131 @@
-import { RoundedBox } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
-import type { ThreeEvent } from '@react-three/fiber';
 import * as stylex from '@stylexjs/stylex';
-import { useRef, useState } from 'react';
-import type { Group, Vector3 } from 'three';
-import {
-  beginGesture,
-  isTapGesture,
-  moveGestureRespectingPageScroll,
-  shouldCaptureAfterMove,
-  type GestureState,
-  type PointerSample,
-} from '../../input/gesture';
-import { interactionDebugEnabled, recordPointerDebug } from '../../input/interactionDebug';
-import { capturePointer, releasePointer } from '../../input/pointerCapture';
-import { dialValueFromClockPoint, stepDialValue } from '../../mechanisms/dial';
+import { useContext, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { AreTheme } from '../../theme';
-import { toObjectThemeStyle, toThreeTheme } from '../../theme';
-import { HardwareLabel } from '../hardware/HardwareLabel';
-import { AccentRail, PanelInset, PanelScrew, StatusLamp } from '../hardware/HardwareParts';
-
-const styles = stylex.create({
-  legend: {
-    display: 'grid',
-    gap: 2,
-    minWidth: 116,
-    color: 'var(--object-text)',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-    textAlign: 'center',
-    pointerEvents: 'none',
-    userSelect: 'none',
-  },
-  value: { color: 'var(--object-accent)', fontSize: 18, fontWeight: 900, letterSpacing: 2 },
-  unit: { color: 'var(--object-muted)', fontSize: 9, fontWeight: 800, letterSpacing: 2 },
-});
+import { nearestDialAngle } from '../../mechanisms/dial';
+import { ActiveInstrument, Surface } from '../hardware/Apparatus';
+import { art } from '../hardware/Art';
+import { makeRadio, radio, radioKnob } from '../hardware/models/radio';
+import { useFeedback } from '../hardware/feedback';
+import { capturePointer, releasePointer } from '../../input/pointerCapture';
 
 type Tuner3DProps = {
-  value: number;
-  target?: number;
-  min?: number;
-  max?: number;
-  theme: AreTheme;
-  reducedMotion?: boolean;
-  disabled?: boolean;
-  onChange: (value: number) => void;
+  value: number; target?: number; frequencyLabel?: string; min?: number; max?: number;
+  theme: AreTheme; reducedMotion?: boolean; disabled?: boolean; onChange: (value: number) => void;
+  onTuned?: () => void; flat?: boolean;
 };
 
-function pointerSample(event: ThreeEvent<PointerEvent>): PointerSample {
-  return {
-    pointerId: event.pointerId,
-    pointerType: event.nativeEvent.pointerType,
-    clientX: event.nativeEvent.clientX,
-    clientY: event.nativeEvent.clientY,
-  };
+const s = stylex.create({
+  knob: { width: '32%', aspectRatio: '1', pointerEvents: 'auto', cursor: 'grab', touchAction: 'none', borderRadius: '50%',
+    ':has(:focus-visible)': { outline: '3px solid var(--object-text)', outlineOffset: 3 },
+    ':active': { cursor: 'grabbing' } },
+  locked: { cursor: 'default', touchAction: 'pan-y' },
+  range: { position: 'absolute', margin: 0, inset: 0, width: '100%', height: '100%', opacity: 0, pointerEvents: 'none' },
+});
+
+type Turn = { id: number; angle: number; value: number; moved: boolean; x: number; y: number; lastTick?: number };
+function bearing(e: PointerEvent<HTMLDivElement>) {
+  const box = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - box.left) / box.width - .5;
+  const y = (e.clientY - box.top) / box.height - .5;
+  if (Math.hypot(x, y) < .09) return null;
+  return Math.atan2(x,-y);
 }
 
-export function Tuner3D({
-  value,
-  target = 73,
-  min = 0,
-  max = 99,
-  theme,
-  reducedMotion = false,
-  disabled = false,
-  onChange,
-}: Tuner3DProps) {
-  const palette = toThreeTheme(theme);
-  const dialSpace = useRef<Group>(null);
-  const rotor = useRef<Group>(null);
-  const needle = useRef<Group>(null);
-  const gesture = useRef<GestureState | null>(null);
-  const [hovered, setHovered] = useState(false);
-  const solved = value === target;
-  const progress = (value - min) / (max - min);
-  const debugHitTargets = interactionDebugEnabled();
-
-  useFrame(({ invalidate }, delta) => {
-    if (needle.current) {
-      const targetX = -1.42 + progress * 2.84;
-      needle.current.position.x = reducedMotion ? targetX : needle.current.position.x + (targetX - needle.current.position.x) * Math.min(1, delta * 12);
-      if (!reducedMotion && Math.abs(targetX - needle.current.position.x) > 0.001) invalidate();
-    }
-    if (rotor.current) {
-      const targetRotation = -progress * Math.PI * 5;
-      rotor.current.rotation.z = reducedMotion ? targetRotation : rotor.current.rotation.z + (targetRotation - rotor.current.rotation.z) * Math.min(1, delta * 10);
-      const targetScale = hovered ? 1.04 : 1;
-      const nextScale = reducedMotion ? targetScale : rotor.current.scale.x + (targetScale - rotor.current.scale.x) * Math.min(1, delta * 12);
-      rotor.current.scale.setScalar(nextScale);
-      if (!reducedMotion && (Math.abs(targetRotation - rotor.current.rotation.z) > 0.001 || Math.abs(targetScale - nextScale) > 0.001)) invalidate();
-    }
-  });
-
-  const localPoint = (point: Vector3) => dialSpace.current?.worldToLocal(point.clone()) ?? point.clone();
-  const readLocalPoint = (point: Vector3) => {
-    if (!disabled) onChange(dialValueFromClockPoint(point.x, point.y, { min, max }));
+export function Tuner3D({ value, target = 73, frequencyLabel = 'Frequência', min = 0, max = 99,
+  theme, disabled, onChange, onTuned, flat, reducedMotion }: Tuner3DProps) {
+  const visible = useContext(ActiveInstrument);
+  const sound = useFeedback();
+  const drag = useRef<Turn | null>(null);
+  const operated = useRef(false);
+  const knob = useRef<HTMLInputElement>(null);
+  const [held, setHeld] = useState(false);
+  const latest = useRef(onTuned);
+  useEffect(() => { latest.current = onTuned; }, [onTuned]);
+  const span = max - min;
+  const fraction = (value - min) / span;
+  const receiver = useMemo(() => min === 0 && max === 99 ? radio : makeRadio(min, max), [min, max]);
+  const clamp = (n: number) => Math.min(max, Math.max(min,n));
+  const select = (next: number) => {
+    const rounded = Math.round(clamp(next));
+    if (disabled || rounded === value) return;
+    operated.current = true;
+    const turn = drag.current;
+    const onBand = Math.abs(rounded - target) <= 1;
+    const entering = onBand && Math.abs(value - target) > 1;
+    // The knob has a soft notch every five divisions. A quick sweep should
+    // leave space between taps, even if several graduations pass in a frame.
+    const now = performance.now();
+    const tick = !turn?.moved || turn.lastTick === undefined ||
+      (now - turn.lastTick >= 45 && Math.floor((rounded-min)/5) !== Math.floor((value-min)/5));
+    const cue = entering ? 'band' : tick && !(turn?.moved && onBand) ? 'radio' : false;
+    if (turn && cue) turn.lastTick = now;
+    sound('radio', false, cue);
+    onChange(rounded);
   };
-  const debug = (event: ThreeEvent<PointerEvent>, local: Vector3) => {
-    const target = event.nativeEvent.target;
-    if (!(target instanceof Element)) return;
-    recordPointerDebug(pointerSample(event), target.getBoundingClientRect(), event.object.name || 'tuner', local);
+  // Sampling a station during a sweep, or pausing with the knob held,
+  // must not open the receiver. The whole interval must be uninterrupted.
+  useEffect(() => {
+    if (!visible || disabled) operated.current = false;
+    if (!visible || disabled || held || Math.abs(value-target) > 1) return;
+    let timer: number;
+    function listen() {
+      window.clearTimeout(timer);
+      if (document.hidden) { operated.current = false; return; }
+      timer = window.setTimeout(() => {
+        if (!drag.current && latest.current) {
+          if (operated.current) sound('radio', true);
+          operated.current = false;
+          latest.current();
+        }
+      }, 1000);
+    }
+    listen();
+    document.addEventListener('visibilitychange', listen);
+    return () => { window.clearTimeout(timer); document.removeEventListener('visibilitychange',listen); };
+  }, [visible, disabled, held, target, value, sound]);
+  const cancel = (e: PointerEvent<HTMLDivElement>) => {
+    if (drag.current?.id !== e.pointerId) return;
+    if (e.type !== 'pointerup') operated.current = false;
+    drag.current = null;
+    setHeld(false);
+    releasePointer(e.currentTarget, e.pointerId);
   };
 
-  return (
-    <group>
-      <RoundedBox args={[5.2, 3.15, 0.5]} radius={0.2} smoothness={5} position={[0, 0, -0.34]} castShadow receiveShadow>
-        <meshStandardMaterial color={palette.housing} metalness={0.8} roughness={0.27} />
-      </RoundedBox>
-      <PanelScrew position={[-2.24, 1.27, -0.04]} palette={palette} scale={0.8} />
-      <PanelScrew position={[2.24, 1.27, -0.04]} palette={palette} scale={0.8} />
-      <PanelScrew position={[-2.24, -1.27, -0.04]} palette={palette} scale={0.8} />
-      <PanelScrew position={[2.24, -1.27, -0.04]} palette={palette} scale={0.8} />
-      <PanelInset position={[0, 0, -0.15]} size={[4.58, 2.5, 0.14]} palette={palette} />
-      <PanelInset position={[-0.35, 0.66, 0.01]} size={[3.62, 0.84, 0.1]} palette={palette} accent />
-      <AccentRail position={[-2.08, -0.18, 0.08]} length={1.18} palette={palette} vertical />
-      <AccentRail position={[-2.08, 1.1, 0.08]} length={0.48} palette={palette} />
-
-      <RoundedBox args={[3.55, 0.82, 0.14]} radius={0.08} smoothness={4} position={[-0.35, 0.66, 0]}>
-        <meshStandardMaterial color={palette.face} emissive={palette.accent} emissiveIntensity={0.06} />
-      </RoundedBox>
-      {Array.from({ length: 17 }, (_, index) => {
-        const x = -1.76 + index * 0.1775;
-        const tall = index % 4 === 0;
-        return <mesh key={index} position={[x, 0.68, 0.09]}><boxGeometry args={[0.025, tall ? 0.34 : 0.2, 0.03]} /><meshStandardMaterial color={tall ? palette.metalLight : palette.metal} emissive={palette.accent} emissiveIntensity={0.05} /></mesh>;
-      })}
-      <group ref={needle} position={[-1.42, 0.66, 0.14]}>
-        <mesh><boxGeometry args={[0.045, 0.58, 0.045]} /><meshStandardMaterial color={solved ? palette.success : palette.warning} emissive={solved ? palette.success : palette.warning} emissiveIntensity={0.9} /></mesh>
-      </group>
-
-      <group
-        ref={dialSpace}
-        position={[1.22, -0.72, 0.12]}
-        onPointerEnter={(event) => { event.stopPropagation(); if (!disabled) setHovered(true); }}
-        onPointerLeave={() => setHovered(false)}
-        onPointerDown={(event) => {
-          if (disabled) return;
-          event.stopPropagation();
-          gesture.current = beginGesture('rotate', pointerSample(event));
-          debug(event, localPoint(event.point));
-        }}
-        onPointerMove={(event) => {
-          const current = gesture.current;
-          if (!current || current.pointerId !== event.pointerId || disabled) return;
-          const next = moveGestureRespectingPageScroll(current, pointerSample(event));
-          gesture.current = next;
-          if (next.phase === 'cancelled') return;
-          if (shouldCaptureAfterMove(current, next)) capturePointer(event.nativeEvent.target, event.pointerId);
-          if (next.phase === 'active') {
-            event.stopPropagation();
-            const local = localPoint(event.point);
-            readLocalPoint(local);
-            debug(event, local);
-          }
-        }}
-        onPointerUp={(event) => {
-          const current = gesture.current;
-          if (!current || current.pointerId !== event.pointerId) return;
-          if (current.phase === 'cancelled') {
-            releasePointer(event.nativeEvent.target, event.pointerId);
-            gesture.current = null;
-            return;
-          }
-          event.stopPropagation();
-          const local = localPoint(event.point);
-          if (!disabled && (current.phase === 'active' || isTapGesture(current))) readLocalPoint(local);
-          debug(event, local);
-          releasePointer(event.nativeEvent.target, event.pointerId);
-          gesture.current = null;
-        }}
-        onPointerCancel={(event) => { releasePointer(event.nativeEvent.target, event.pointerId); gesture.current = null; }}
-        onLostPointerCapture={() => { gesture.current = null; }}
-        onWheel={(event) => {
-          if (disabled) return;
-          event.stopPropagation();
-          onChange(stepDialValue(value, event.deltaY > 0 ? 1 : -1, { min, max }));
-        }}
-      >
-        <mesh name="tuner-hit-target" position={[0, 0, 0.28]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.9, 0.9, 0.24, 40]} />
-          <meshBasicMaterial color={palette.accent} transparent opacity={debugHitTargets ? 0.18 : 0} depthWrite={false} />
-        </mesh>
-        <mesh position={[0, 0, -0.12]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.96, 1, 0.12, 48]} />
-          <meshStandardMaterial color={palette.metalDark} metalness={0.86} roughness={0.24} />
-        </mesh>
-        <mesh position={[0, 0, 0.03]}>
-          <torusGeometry args={[0.91, 0.045, 14, 48]} />
-          <meshStandardMaterial color={palette.accent} emissive={palette.accent} emissiveIntensity={0.3} metalness={0.7} roughness={0.24} />
-        </mesh>
-        <group ref={rotor}>
-          <mesh castShadow rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.72, 0.8, 0.55, 48]} />
-            <meshStandardMaterial color={hovered ? palette.metalLight : palette.metal} metalness={0.9} roughness={0.2} />
-          </mesh>
-          {Array.from({ length: 20 }, (_, index) => {
-            const angle = index * (Math.PI * 2 / 20);
-            return <mesh key={index} position={[Math.sin(angle) * 0.68, Math.cos(angle) * 0.68, 0.29]} rotation={[0, 0, -angle]}><boxGeometry args={[0.035, 0.15, 0.035]} /><meshStandardMaterial color={palette.metalDark} /></mesh>;
-          })}
-          <mesh position={[0, 0, 0.32]} rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.16, 0.19, 0.12, 28]} />
-            <meshStandardMaterial color={palette.accent} emissive={palette.accent} emissiveIntensity={0.28} metalness={0.82} roughness={0.18} />
-          </mesh>
-        </group>
-      </group>
-
-      <HardwareLabel transform center position={[-0.85, -0.66, 0.16]} distanceFactor={6}>
-        <div {...stylex.props(styles.legend)} style={toObjectThemeStyle(theme)}><span {...stylex.props(styles.value)}>{String(value).padStart(2, '0')}</span><span {...stylex.props(styles.unit)}>SIGNAL BAND</span></div>
-      </HardwareLabel>
-      <StatusLamp position={[-2.1, -0.82, 0.02]} color={solved ? palette.success : palette.warning} active={solved} />
-      <pointLight position={[-0.4, 0.7, 1.2]} color={solved ? palette.success : palette.accent} intensity={solved ? 0.8 : 0.28} distance={4} />
-    </group>
-  );
+  return <Surface theme={theme} pieces={receiver(fraction)} flat={flat} reducedMotion={reducedMotion}>
+    <div {...stylex.props(art.center, art.mark(radioKnob.x-1.25, radioKnob.y+2), s.knob, disabled && s.locked)}
+      onPointerDown={e => {
+        if (disabled || !e.isPrimary || e.button !== 0) return;
+        e.preventDefault();
+        knob.current?.focus({ preventScroll: true });
+        capturePointer(e.currentTarget, e.pointerId);
+        drag.current = { id: e.pointerId, angle: bearing(e) ?? (fraction-.5)*radioKnob.sweep, value, moved: false, x: e.clientX, y: e.clientY };
+        setHeld(true);
+      }}
+      onPointerMove={e => {
+        const turn = drag.current;
+        if (disabled || turn?.id !== e.pointerId || !e.buttons) return;
+        const next = bearing(e);
+        if (next === null || (!turn.moved && Math.hypot(e.clientX-turn.x,e.clientY-turn.y) < 3)) return;
+        const delta = nearestDialAngle(turn.angle,next) - turn.angle;
+        turn.value = clamp(turn.value + span * delta / radioKnob.sweep);
+        turn.angle = next;
+        turn.moved = true;
+        select(turn.value);
+      }}
+      onPointerUp={e => {
+        const turn = drag.current;
+        if (turn?.id !== e.pointerId) return;
+        const at = bearing(e);
+        // Tapping a graduation on the same bezel gives a non-drag alternative.
+        if (!turn.moved && at !== null) select(min + span * (.5 + at / radioKnob.sweep));
+        cancel(e);
+      }}
+      onPointerCancel={cancel} onLostPointerCapture={cancel}>
+      <input {...stylex.props(s.range)} ref={knob} aria-label={frequencyLabel} type="range" min={min} max={max} value={value}
+        disabled={disabled} aria-valuetext={'Banda ' + value} onChange={e => select(Number(e.currentTarget.value))}
+        onKeyDown={e => { if (/^(Arrow|Page|Home|End)/.test(e.key)) setHeld(true); }}
+        onKeyUp={() => setHeld(false)} onBlur={() => { if (!drag.current) setHeld(false); }} />
+    </div>
+    <output {...stylex.props(art.hidden)} aria-label="Frequência atual">{String(value).padStart(2, '0')}</output>
+  </Surface>;
 }

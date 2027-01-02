@@ -54,7 +54,7 @@ test('mobile mechanism navigation wraps without becoming a horizontal scroll con
 test('Locks page remains one vertical scroll and distant Three canvases actually unmount/remount', async ({ page }) => {
   await page.goto('/lab/locks/');
   const sections = page.locator('section[id^="lock-"]');
-  await expect(sections).toHaveCount(14);
+  await expect(sections).toHaveCount(13);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
 
   const first = sections.first();

@@ -6,9 +6,9 @@ import type { LabRouteProps } from '../model';
 import { labStyles } from '../styles';
 
 const artifacts = [
-  { id: 'brass-key', label: 'Chave de latão', description: 'Pequena, pesada e marcada com E-7.', symbol: '⌁' },
-  { id: 'film-reel', label: 'Rolo de filme', description: 'A etiqueta registra a banda 73.', symbol: '◉' },
-  { id: 'blueprint', label: 'Planta dobrada', description: 'Mostra quatro símbolos e dois eixos.', symbol: '▧' },
+  { id: 'brass-key', label: 'Chave de latão', description: 'Pequena, pesada e marcada com E-7.', icon: 'key' },
+  { id: 'film-reel', label: 'Rolo de filme', description: 'A etiqueta registra a banda 73.', icon: 'film' },
+  { id: 'blueprint', label: 'Planta dobrada', description: 'Mostra quatro símbolos e dois eixos.', icon: 'map' },
 ] as const;
 
 export function InventoryRoute({ entry, theme, session, snapshot }: LabRouteProps) {

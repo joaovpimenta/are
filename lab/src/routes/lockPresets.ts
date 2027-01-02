@@ -1,7 +1,6 @@
 import type { LockDefinition } from '@are/engine/mechanisms/locks';
 
 export type LockPreset = {
-  icon: string;
   label: string;
   artifact: string;
   description: string;
@@ -12,90 +11,84 @@ export type LockPreset = {
 
 export const LOCK_PRESETS: readonly LockPreset[] = [
   {
-    icon: '🔢', label: 'Numérico', artifact: 'Teclado de cofre',
+    label: 'Numérico', artifact: 'Calculadora mecânica',
     description: 'Código clássico de quatro dígitos, operável pelo teclado na tela ou pelo teclado físico.',
-    instruction: 'Digite os quatro dígitos e valide.', solutionLabel: '1234',
+    instruction: 'Digite quatro números e acione a alavanca à direita para conferir a fita.', solutionLabel: '1234',
     definition: { id: 'numeric', kind: 'numeric', solution: '1234' },
   },
   {
-    icon: '✋', label: 'Esquema', artifact: 'Grade gestual 3×3',
-    description: 'Padrão inspirado no desbloqueio de smartphones, formado ao ligar pontos em uma ordem precisa.',
-    instruction: 'Trace ou toque nos pontos 1, 5, 9 e 7, nessa ordem.', solutionLabel: '1 → 5 → 9 → 7',
+    label: 'Esquema', artifact: 'Mapa de alfinetes',
+    description: 'O fio registra o caminho entre as paradas marcadas no mapa.',
+    instruction: 'Arraste o fio entre os alfinetes ou toque em cada parada da rota.', solutionLabel: '1 → 5 → 9 → 7',
     definition: { id: 'pattern', kind: 'pattern', solution: ['1', '5', '9', '7'], columns: 3 },
   },
   {
-    icon: '🕹️', label: 'Direção', artifact: 'Pad de quatro direções',
-    description: 'Sequência espacial de cima, direita, baixo e esquerda para mapas e instruções de movimento.',
-    instruction: 'Reproduza a rota indicada e valide.', solutionLabel: 'Cima · direita · baixo · esquerda',
-    definition: { id: 'direction', kind: 'direction', solution: ['↑', '→', '↓', '←'], columns: 4 },
-  },
-  {
-    icon: '🧭', label: 'Bússola', artifact: 'Rosa dos ventos',
+    label: 'Bússola', artifact: 'Rosa dos ventos',
     description: 'Rosa dos ventos guiada pela bússola física do aparelho, usando o norte magnético para reconhecer os oito rumos cardeais e diagonais.',
-    instruction: 'Ative a bússola se solicitado e gire o aparelho até cada rumo da sequência; mantenha-o alinhado por um instante para registrar automaticamente.', solutionLabel: 'N → NE → E → SE',
+    instruction: 'Toque nos rumos ou gire o aparelho com a bússola ativa para registrar automaticamente cada direção.', solutionLabel: 'N → NE → E → SE',
     definition: { id: 'compass', kind: 'compass', solution: ['N', 'NE', 'E', 'SE'], columns: 4 },
   },
   {
-    icon: '🎨', label: 'Cores', artifact: 'Painel cromático',
+    label: 'Cores', artifact: 'Estojo de tintas',
     description: 'Sequência visual entre dez cores, adequada a pistas em bandeiras, quadros e sinais luminosos.',
-    instruction: 'Selecione a sequência cromática correta.', solutionLabel: 'Vermelho → Azul → Verde → Amarelo',
+    instruction: 'Toque nos pigmentos para deixar as amostras no papel, na ordem da pista.', solutionLabel: 'Vermelho → Azul → Verde → Amarelo',
     definition: { id: 'colors', kind: 'colors', solution: ['Vermelho', 'Azul', 'Verde', 'Amarelo'], columns: 5 },
   },
   {
-    icon: '🎹', label: 'Musical', artifact: 'Piano de uma oitava',
-    description: 'Teclas sonoras e rótulos visuais reproduzem uma melodia sem tornar o áudio obrigatório.',
-    instruction: 'Toque as quatro notas da melodia e valide.', solutionLabel: 'Dó4 → Mi4 → Sol4 → Dó4',
+    label: 'Musical', artifact: 'Piano de salão',
+    description: 'A partitura registra as notas mesmo sem áudio. Cada tecla dá um pulso curto em aparelhos compatíveis.',
+    instruction: 'Toque quatro notas. Para recomeçar, toque na partitura.', solutionLabel: 'Dó4 → Mi4 → Sol4 → Dó4',
     definition: { id: 'musical', kind: 'musical', solution: ['Dó4', 'Mi4', 'Sol4', 'Dó4'], columns: 7 },
   },
   {
-    icon: '🔑', label: 'Senha', artifact: 'Campo de palavra-chave',
+    label: 'Senha', artifact: 'Máquina de escrever',
     description: 'Resposta textual para nomes, lugares ou frases curtas; espaços e maiúsculas são normalizados.',
-    instruction: 'Digite a palavra-chave encontrada na pista.', solutionLabel: 'atlas',
+    instruction: 'Use as teclas ou escreva no papel. Acione a alavanca ↵ para conferir.', solutionLabel: 'atlas',
     definition: { id: 'password', kind: 'password', solution: 'atlas' },
   },
   {
-    icon: '👤', label: 'Login', artifact: 'Terminal de credenciais',
+    label: 'Login', artifact: 'Telégrafo',
     description: 'Identificador e senha são entradas independentes, apropriadas a cenários de infiltração.',
-    instruction: 'Preencha os dois campos e valide o acesso.', solutionLabel: 'Identificador professor · senha escape',
+    instruction: 'Preencha o telegrama e pressione a chave de transmissão.', solutionLabel: 'Identificador professor · senha escape',
     definition: { id: 'login', kind: 'login', solution: 'professor:escape' },
   },
   {
-    icon: '🔲', label: 'Interruptores', artifact: 'Matriz binária 4×4',
+    label: 'Interruptores', artifact: 'Janelas da pensão',
     description: 'Combinação de chaves ligadas e desligadas; a ordem de ativação não altera o resultado.',
-    instruction: 'Ligue somente os interruptores indicados.', solutionLabel: '1, 4, 6, 11, 13 e 16 ligados',
+    instruction: 'Toque nas janelas para acender a luz dos quartos indicados.', solutionLabel: '1, 4, 6, 11, 13 e 16 ligados',
     definition: { id: 'switches', kind: 'switches', solution: ['1', '4', '6', '11', '13', '16'], columns: 4 },
   },
   {
-    icon: '🔢', label: 'Interruptores ordenados', artifact: 'Matriz sequencial 4×4',
+    label: 'Interruptores ordenados', artifact: 'Ronda noturna',
     description: 'Além do conjunto correto, registra a ordem em que cada interruptor foi acionado.',
-    instruction: 'Ative os interruptores na ordem exata.', solutionLabel: '2 → 5 → 9 → 14',
+    instruction: 'Acenda os quartos na ordem em que o vigia passou.', solutionLabel: '2 → 5 → 9 → 14',
     definition: { id: 'ordered-switches', kind: 'ordered-switches', solution: ['2', '5', '9', '14'], columns: 4 },
   },
   {
-    icon: '⬛', label: 'Grade 4×4', artifact: 'Matriz compacta',
+    label: 'Grade 4×4', artifact: 'Vitral',
     description: 'Grade de dezesseis células para reproduzir coordenadas, símbolos ou um trajeto curto.',
-    instruction: 'Selecione as células da diagonal principal.', solutionLabel: '1 → 6 → 11 → 16',
+    instruction: 'Gire as peças do vitral para iluminar a diagonal principal.', solutionLabel: '1 → 6 → 11 → 16',
     definition: { id: 'grid-4x4', kind: 'grid-4x4', solution: ['1', '6', '11', '16'], columns: 4 },
   },
   {
-    icon: '⬜', label: 'Grade 5×5', artifact: 'Matriz expandida',
+    label: 'Grade 5×5', artifact: 'Cartão de ponto',
     description: 'Grade de vinte e cinco células para padrões mais detalhados e códigos de coordenadas.',
-    instruction: 'Selecione as células da diagonal principal.', solutionLabel: '1 → 7 → 13 → 19 → 25',
+    instruction: 'Perfure o cartão na diagonal principal e confira o registro.', solutionLabel: '1 → 7 → 13 → 19 → 25',
     definition: { id: 'grid-5x5', kind: 'grid-5x5', solution: ['1', '7', '13', '19', '25'], columns: 5 },
   },
   {
-    icon: '🗺️', label: 'Geoloc. virtual', artifact: 'Mapa cartográfico',
+    label: 'Geoloc. virtual', artifact: 'Mapa cartográfico',
     description: 'Um mapa virtual transforma um ponto escolhido em coordenadas e aplica uma tolerância espacial.',
-    instruction: 'Marque o centro do mapa ou use o alvo de teste acessível.', solutionLabel: '-19.9245, -43.9352 · tolerância 180 m',
+    instruction: 'Toque no mapa ou ajuste a mira com as setas do teclado.', solutionLabel: '-19.9245, -43.9352 · tolerância 180 m',
     definition: {
       id: 'virtual-geolocation', kind: 'virtual-geolocation', solution: '-19.9245,-43.9352',
       location: { latitude: -19.9245, longitude: -43.9352, toleranceMeters: 180 }, allowLocationSimulation: true,
     },
   },
   {
-    icon: '📍', label: 'Geoloc. real', artifact: 'Receptor GPS',
+    label: 'Geoloc. real', artifact: 'Sextante',
     description: 'Compara a localização física do dispositivo com um destino e sua tolerância configurável.',
-    instruction: 'Autorize o GPS ou use a simulação explícita do Lab.', solutionLabel: '-19.9323, -43.9376 · tolerância 150 m',
+    instruction: 'Toque em Medir posição para consultar o GPS ou simule a leitura no Lab.', solutionLabel: '-19.9323, -43.9376 · tolerância 150 m',
     definition: {
       id: 'real-geolocation', kind: 'real-geolocation', solution: '-19.9323,-43.9376',
       location: { latitude: -19.9323, longitude: -43.9376, toleranceMeters: 150 }, allowLocationSimulation: true,
