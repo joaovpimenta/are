@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex';
 import { book, Icon } from '@are/engine/components/folio/Book';
-import { HapticSetting } from '@are/engine/components/folio/HapticSetting';
+import { HapticNotice, HapticSetting } from '@are/engine/components/folio/HapticSetting';
 import { MechanismIndex } from './Overview';
 import type { ReactNode } from 'react';
 import type { AdventureSessionSnapshot } from '@are/engine/session/adventureSession';
@@ -71,6 +71,7 @@ export function LabHarness({
           </button>
         </div>
       </header>
+      <HapticNotice key={currentRoute} />
       <div {...stylex.props(!overview && labStyles.layout)}>
         <div {...stylex.props(labStyles.content)}>{children}</div>
         {!overview && <MechanismIndex currentRoute={currentRoute} snapshot={snapshot} onNavigate={onNavigate} />}

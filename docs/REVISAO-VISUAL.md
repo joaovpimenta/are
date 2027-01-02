@@ -111,6 +111,8 @@ Em 728 × 696 px, as margens transparentes do canvas quadrado interceptavam o í
 
 ## Vibração dos objetos
 
+Na primeira abertura em cada aba, um bilhete orienta a desativar o Não Perturbe e trocar o Silencioso por Vibrar. Na sala, a Operadora Vale dá o recado. Na galeria, no Lab e na aventura, ele aparece junto à entrada. O aviso dispensa confirmação, não aciona o motor e só aparece quando o navegador oferece vibração e ela está habilitada no jogo. O ARE não consulta nem altera o perfil do celular.
+
 Na sala, abra o índice para escolher **Vibração curta**, **Vibração longa** ou **Sem vibração**. No Lab e na Echo Station, o mesmo seletor fica na barra superior. A escolha vale para os três ambientes no mesmo endereço e navegador. Mudar a duração dá uma amostra. Desligar interrompe o pulso em curso e mantém o áudio. O jogo começa no modo curto.
 
 | Gesto | O que se sente em aparelho compatível |

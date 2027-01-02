@@ -1,10 +1,11 @@
 import * as stylex from '@stylexjs/stylex';
 import { book, Icon } from '../../engine/src/components/folio/Book';
+import { HapticNotice } from '../../engine/src/components/folio/HapticSetting';
 import { StationSeal } from '../../engine/src/components/folio/StationSeal';
 import { defaultTheme, toObjectThemeStyle } from '../../engine/src/theme';
 
 const styles = stylex.create({
-  page: { display: 'grid', placeItems: 'center', paddingBlock: 'clamp(22px, 6vh, 70px)' },
+  page: { display: 'grid', placeItems: 'center', alignContent: 'center', paddingBlock: 'clamp(22px, 6vh, 70px)' },
   volume: {
     width: 'min(940px, 100%)', display: 'grid',
     gridTemplateColumns: { default: 'repeat(2, minmax(0, 1fr))', '@media (max-width: 699px)': 'minmax(0, 1fr)' },
@@ -32,6 +33,7 @@ const styles = stylex.create({
 
 export function App() {
   return <main {...stylex.props(book.desk, styles.page)} style={toObjectThemeStyle(defaultTheme)}>
+    <HapticNotice />
     <div {...stylex.props(styles.volume)}>
       <header {...stylex.props(styles.cover)}>
         <h1 {...stylex.props(styles.title)}>ARE</h1>

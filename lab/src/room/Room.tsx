@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { book, Icon } from '@are/engine/components/folio/Book';
-import { HapticSetting } from '@are/engine/components/folio/HapticSetting';
+import { HapticNotice, HapticSetting } from '@are/engine/components/folio/HapticSetting';
 import { ActiveInstrument } from '@are/engine/components/hardware/Apparatus';
 import { useFeedback } from '@are/engine/components/hardware/feedback';
 import { Miniature } from '@are/engine/components/hardware/Exhibit';
@@ -40,6 +40,7 @@ export function Room(props: Props) {
   const item = useRef<HTMLDialogElement>(null);
   const side = wallNumber(turn);
   const bench = benches[side];
+  const note = <p {...stylex.props(room.sentence)}>{selected ? exhibit(selected).name : notes[side]}</p>;
   const active = current && exhibit(current);
   const solved = useMemo(() => {
     const done = new Set(opened);
@@ -126,7 +127,8 @@ export function Room(props: Props) {
       <aside {...stylex.props(book.paper,room.page)}>
         <span {...stylex.props(room.portrait)}><Miniature pieces={portrait} theme={theme}/></span>
         <strong {...stylex.props(room.voice)}>Operadora Vale</strong>
-        <p {...stylex.props(room.sentence)}>{selected ? exhibit(selected).name : notes[side]}</p>
+        {turn === 0 && !selected && !visited.length
+          ? <HapticNotice closeStyle={room.noticeClose}>{note}</HapticNotice> : note}
       </aside>
       <button type="button" aria-label="Próximo lado" {...stylex.props(book.bare,room.flip,room.right)}
         onClick={()=>turnBy(1)}><Icon name="next" size={30}/></button>

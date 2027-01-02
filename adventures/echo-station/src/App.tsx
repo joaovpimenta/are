@@ -1,6 +1,6 @@
 import { book, Icon } from '@are/engine/components/folio/Book';
 import { pulse } from '@are/engine/components/hardware/haptics';
-import { HapticSetting } from '@are/engine/components/folio/HapticSetting';
+import { HapticNotice, HapticSetting } from '@are/engine/components/folio/HapticSetting';
 import * as stylex from '@stylexjs/stylex';
 import { DialoguePanel } from '@are/engine/components/dialogue/DialoguePanel';
 import { HintLadder } from '@are/engine/components/reveal/HintLadder';
@@ -83,6 +83,7 @@ export function App() {
           </div>
         </header>
 
+        <HapticNotice key={scene} />
         <nav aria-label="Etapas da aventura">
           <ol {...stylex.props(echoStyles.steps)}>
             {scenes.map((step, index) => <li key={step.id}>
